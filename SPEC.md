@@ -42,9 +42,37 @@ No server state is needed to decide this, so structures that burnt before the mo
 
 ### Cost
 
-- For each normal ingredient: `ceil(amount × percent)`, with `percent` from the "Rebuild cost" option. An ingredient that rounds to 0 is skipped.
-- Character ingredients (health, sanity, and the rest in `CHARACTER_INGREDIENT`) and tech ingredients are skipped.
-- Cost is a pure function of the recipe and the percent, so it is tested outside the game (see Testing).
+The idea: fire destroyed what burns, so the player replaces that at a discount, plus the rare part that made the structure special. Plain stone and metal survived the fire and cost nothing.
+
+Each normal ingredient falls into one of three groups:
+
+| Group | Which | Cost |
+|---|---|---|
+| Burnable | the ingredient's prefab has a `burnable` component | `floor(amount × percent)`, at least 1 |
+| Common | not burnable, and on the mod's common list | free |
+| Rare | not burnable, not common | 1 |
+
+- `percent` is the "Burnable parts cost" option (default 50%).
+- **Burnable** is checked on the server, once per ingredient prefab: spawn it, read `components.burnable`, remove it, cache the answer. That also classifies ingredients from other mods with no upkeep.
+- **Common list:** `rocks`, `flint`, `cutstone`, `nitre`, `goldnugget`, `marble`, `moonrocknugget`, `saltrock`, `nightmarefuel`. Kept as one table in the mod.
+- Character ingredients (health, sanity, the rest of `CHARACTER_INGREDIENT`) and tech ingredients are skipped.
+- The grouping and the arithmetic are a pure function of the recipe, the burnable answers and the percent, tested outside the game (see Testing).
+
+Examples with 50% (recipes from `recipes.lua:382-582`):
+
+| Structure | Recipe | Rebuild cost |
+|---|---|---|
+| Shadow Manipulator | 3 living log, 1 purple gem, 7 nightmare fuel | 1 living log, 1 purple gem |
+| Alchemy Engine | 4 boards, 2 cut stone, 2 electrical doodad | 2 boards, 1 electrical doodad |
+| Science Machine | 1 gold, 4 log, 4 rocks | 2 log |
+| Crock Pot | 3 cut stone, 6 charcoal, 6 twigs | 3 charcoal, 3 twigs |
+| Chest | 3 boards | 1 board |
+| Pig House | 4 boards, 3 cut stone, 4 pig skin | 2 boards, 2 pig skin |
+| Ice Box | 2 gold, 1 gears, 1 cut stone | 1 gears |
+| Tent | 6 silk, 4 twigs, 3 rope | 1 silk, 2 twigs, 1 rope |
+
+Silk doesn't burn in DST, so it lands in Rare.
+
 - Paid from the player's inventory and open backpack, the same places vanilla crafting looks.
 - Admins in free-build mode (`builder.freebuildmode`) pay nothing, like vanilla.
 
@@ -71,16 +99,28 @@ No server state is needed to decide this, so structures that burnt before the mo
 
 Both are plain events. This mod doesn't know who listens; listeners don't need this mod installed.
 
-## Feature 2: Fire grace for spilled items
+## Feature 2: Slow smolder for spilled items
 
-When a container burns, `DefaultBurntStructureFn` drops its contents next to the fire. They often catch fire before anyone can pick them up.
+When a container burns, `DefaultBurntStructureFn` drops its contents next to the fire. In vanilla they catch within seconds, before anyone can react. This feature doesn't make them fireproof; it makes them smolder much longer, so players have time to pick them up, wet them or move them.
 
-- Wrap `Container:DropEverything` (`container.lua:182-205`) on the server. When the container's entity has the `burnt` tag (set at `standardcomponents.lua:53`, before the drop at `:81`) or is burning, note the items before calling the original, then, for every item that ended up out of the container:
-  - add the `fireimmune` tag, unless it already has it;
-  - schedule its removal after N seconds ("Fire grace" option).
-- `fireimmune` blocks `Burnable:Ignite` (`burnable.lua:354`), smoldering (`:252`) and heat from nearby fire (`propagator.lua:137-138`). Uncompromising Mode's winter propagator still calls the vanilla `AddHeat`.
-- The timer ends early if the item is picked up or removed. A tag added by this mod is the only one it removes.
+### How vanilla smolders an item
+
+- Nearby fire adds heat through `Propagator:AddHeat`. When `currentheat` passes `flashpoint`, `DefaultIgniteFn` calls `Burnable:StartWildfire`, and the item starts smoldering (`propagator.lua:137-165`, `standardcomponents.lua:6-10`).
+- Smolder time is the item's own `propagator.flashpoint` (`burnable.lua:279-282`). Items use `MakeSmallPropagator`, so that is 5-10 (`standardcomponents.lua:204`).
+- Every 2 s (`SMOLDER_TICK_TIME`) the remaining time drops by `2 × heatmod`, where `heatmod` is 1 to 2.2 depending on heat within 12 units. At 0 the item ignites (`burnable.lua:212-246`). So a spilled item next to a burning chest smolders for about 2.5-10 s.
+- Picking a smoldering item up stops the smolder (`inventoryitem.lua:436-438`). Rain slows or reverses it (`burnable.lua:224-232`).
+
+### What the mod does
+
+- Wrap `Container:DropEverything` (`container.lua:182-205`) on the server. When the container's entity has the `burnt` tag (set at `standardcomponents.lua:53`, before the drop at `:81`) or is burning, note the items before calling the original. For every item that ended up out of the container and has a `propagator`:
+  - remember its original `flashpoint`;
+  - raise `flashpoint` to the "Spilled item smolder time" option (default 30), if that is higher.
+- One number does both jobs: the item needs more heat before it starts smoldering, and once it smolders it takes `flashpoint / heatmod` seconds to ignite. At 30 that is 30 s in normal heat and about 14 s next to a large fire.
+- The item looks and behaves like any smoldering item: smoke, pick it up to stop it, wet it, Ice Flingomatic. No new rule for players to learn.
+- **Restore the original flashpoint** on pickup (`onputininventory`) or ignition (`onignite`). Never restore it while the item is smoldering: `SmolderUpdate` stops the smolder when time remaining exceeds `flashpoint × 1.1` (`burnable.lua:240-244`), so lowering it mid-smolder would silently put it out. If neither event happens within a few minutes, restore it at the next moment it isn't smoldering.
+- `flashpoint` isn't saved, so a server restart puts every item back to vanilla. That's acceptable.
 - Nested containers dropped by the same call are covered, because `DropEverything` recurses through the wrapped method.
+- Uncompromising Mode's winter propagator still feeds heat through the vanilla `AddHeat`, which compares against `flashpoint`.
 - **To check during implementation:** the treasure chest's "collapsed" path (`treasurechest.lua:202-230`) drops through a different function. If it bypasses `DropEverything`, wrap that path too.
 
 ## Options (server)
@@ -88,9 +128,9 @@ When a container burns, `DefaultBurntStructureFn` drops its contents next to the
 | Option | Values | Default |
 |---|---|---|
 | Rebuild burnt structures | on, off | on |
-| Rebuild cost | 0%, 25%, 50%, 75%, 100% of the recipe | 50% |
+| Burnable parts cost | 25%, 50%, 75%, 100% (rounded down, at least 1) | 50% |
 | Require knowing the recipe | yes, no | yes |
-| Fire grace for spilled items | off, 3, 5, 10 seconds | 3 |
+| Spilled item smolder time | off, 15, 30, 60 seconds | 30 |
 
 ## Strings
 
@@ -104,7 +144,7 @@ English and Brazilian Portuguese, picked from the client's language. Action name
 
 ## Testing
 
-- **Outside the game (Lua 5.1, `test/`):** cost rounding and skipping (character ingredients, zero amounts, 0% and 100%), and recipe choice with several recipes for one product.
+- **Outside the game (Lua 5.1, `test/`):** grouping and cost (the example table above as cases, character ingredients skipped, the "at least 1" floor, 25% and 100%), and recipe choice with several recipes for one product.
 - **In game, local dedicated server, Forest + Caves:**
   - burn and rebuild: chest, cook pot, science machine, pig house, drying rack, a sign, a wall section; check position, rotation, skin, and that the new one works;
   - rebuild with missing ingredients: nothing changes;
