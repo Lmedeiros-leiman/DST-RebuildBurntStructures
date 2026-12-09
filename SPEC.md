@@ -131,7 +131,7 @@ When a container burns, `DefaultBurntStructureFn` drops its contents next to the
 
 ## Strings
 
-English and Brazilian Portuguese, picked from the client's language. Action name, the "no materials" line, option names and descriptions.
+English and Brazilian Portuguese, picked from the client's language: option names and descriptions. The "Rebuild" action and button text come from vanilla, already translated.
 
 ## CPU and network
 
