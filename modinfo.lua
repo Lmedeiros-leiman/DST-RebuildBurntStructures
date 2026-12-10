@@ -8,7 +8,7 @@ description = T(
     "Burnt structures can be rebuilt through the same \"add materials\" menu as Pearl's house, for part of their recipe: the burnable parts at a discount and one of each rare part. Stone and metal survived the fire and are free.\n\nItems that fall out of a burning container smolder much longer before they catch, so there's time to save them.",
     "Estruturas queimadas podem ser reconstruídas pelo mesmo menu de \"adicionar materiais\" da casa da Pearl, por parte da receita: as partes que queimam com desconto e uma de cada parte rara. Pedra e metal sobreviveram ao fogo e saem de graça.\n\nItens que caem de um container em chamas demoram muito mais para pegar fogo, dando tempo de salvá-los."
 )
-author = "Lmedeiros-leiman"
+author = "Frytura"
 version = "0.1.0"
 
 api_version = 10
