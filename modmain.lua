@@ -77,6 +77,13 @@ if REBUILD then
 
         local replacing = false
 
+        -- Every hook goes to the new structure and to TheWorld, so a listener
+        -- can watch one prefab or everything without knowing this mod.
+        local function Announce(event, data)
+            data.new:PushEvent(event, data)
+            G.TheWorld:PushEvent(event, data)
+        end
+
         local function OnConstructed(inst, doer)
             local site = inst.components.constructionsite
             if not site:IsComplete() then
@@ -95,6 +102,8 @@ if REBUILD then
             new:PushEvent("onbuilt", { builder = doer, pos = G.Vector3(x, y, z) })
             -- Builder:DoBuild does both; some prefabs place themselves in OnBuiltFn.
             new:OnBuilt(doer)
+            -- Open hook: anyone may listen, nobody has to. `old` is still valid here.
+            Announce("rebuildburnt_rebuilt", { old = inst, new = new, doer = doer })
             inst:Remove()
         end
 
@@ -162,6 +171,9 @@ if REBUILD then
             end
             SetUpSite(new)
             new.Transform:SetRotation(inst.Transform:GetRotation())
+            -- Open hook: lets a mod that holds a reference, or kept state on
+            -- the burnt structure, move it to the copy. `old` is still valid.
+            Announce("rebuildburnt_replaced", { old = inst, new = new })
             inst:Remove()
         end
 

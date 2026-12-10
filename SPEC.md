@@ -105,7 +105,16 @@ If the burnt structure is hammered before completion, `DropAllMaterials` (`compo
 ### What is lost
 
 - Container contents: already on the ground when it burnt.
-- Internal state: sign text, cooking progress, a pig house's pig, an upgraded chest's size. The new structure starts as if just built. A chest-upgrade mod should drop its upgrade materials when the chest burns; that is its job, not this mod's.
+- Internal state: sign text, cooking progress, a pig house's pig, an upgraded chest's size. The new structure starts as if just built.
+
+### Hooks for other mods
+
+No dependency in either direction. The mod pushes two server-side events, on the new structure and on `TheWorld`, with `old` still valid:
+
+- `rebuildburnt_replaced { old, new }`: a just-burnt structure was swapped for its burnt copy.
+- `rebuildburnt_rebuilt { old, new, doer }`: a rebuild finished.
+
+What other mods do with them (carry state over, refund, ignore) is their business.
 
 ## Feature 2: Slow smolder for spilled items
 

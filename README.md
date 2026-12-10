@@ -33,7 +33,27 @@ All clients need the mod: the rebuild window reads its slots on the client.
 - Structures added by other mods are rebuildable when they have a recipe with a placer. Their ingredients count as rare (1 each) unless they are on the mod's lists.
 - Structures that already have a construction plan (collapsed chest, Pearl's house) keep their own.
 - A structure whose rebuild would need more than 4 kinds of material is skipped (the window has 4 slots).
-- When a structure burns while players are near, the mod replaces it with a copy loaded from its own save data. Mods that keep a reference to the burnt entity see it removed.
+- When a structure burns while players are near, the mod replaces it with a copy loaded from its own save data (see `rebuildburnt_replaced` below).
+
+## Hooks for other mods
+
+This mod depends on no other mod, and no mod needs it. It announces what it does as plain server-side events; listen if you care, ignore them otherwise. Each event is pushed on the new structure and on `TheWorld`, with the same data. `old` is still valid while listeners run and is removed right after.
+
+| Event | When | Data |
+|---|---|---|
+| `rebuildburnt_replaced` | A structure that just burnt is swapped for a burnt copy (so clients get the rebuild menu) | `{ old, new }` |
+| `rebuildburnt_rebuilt` | A player finishes rebuilding | `{ old, new, doer }` |
+
+```lua
+-- e.g. move your own state from the burnt entity to the one replacing it
+AddPrefabPostInit("world", function(world)
+    world:ListenForEvent("rebuildburnt_replaced", function(_, data)
+        data.new.mystate = data.old.mystate
+    end)
+end)
+```
+
+Rebuild costs live in vanilla's `CONSTRUCTION_PLANS[prefab]`, built when the `world` prefab loads. A prefab that already has a plan is left alone, so another mod can set its own.
 
 ## Development
 
