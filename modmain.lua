@@ -93,6 +93,8 @@ if REBUILD then
             new.Transform:SetPosition(x, y, z)
             new.Transform:SetRotation(inst.Transform:GetRotation())
             new:PushEvent("onbuilt", { builder = doer, pos = G.Vector3(x, y, z) })
+            -- Builder:DoBuild does both; some prefabs place themselves in OnBuiltFn.
+            new:OnBuilt(doer)
             inst:Remove()
         end
 
@@ -256,32 +258,45 @@ if SMOLDER_TIME > 0 and G.TheNet:GetIsServer() then
         item._rbs_task = item:DoTaskInTime(RESTORE_AFTER, TryRestore)
     end
 
-    local function Collect(container, out)
-        for _, item in pairs(container.slots) do
-            out[#out + 1] = item
-            if item.components.container ~= nil then
-                Collect(item.components.container, out)
-            end
-        end
+    local function IsOnFire(container)
+        local inst = container.inst
+        return inst:HasTag("burnt")
+            or (inst.components.burnable ~= nil and inst.components.burnable:IsBurning())
     end
 
+    -- Every way a burning container spills goes through one of these two:
+    -- DropEverything and DropEverythingUpToMaxStacks drop slot by slot, and
+    -- overstacked slots (upgraded chests) split their excess into new stacks.
     AddComponentPostInit("container", function(self)
-        local DropEverything = self.DropEverything
-        function self:DropEverything(...)
-            local inst = self.inst
-            local burning = inst:HasTag("burnt")
-                or (inst.components.burnable ~= nil and inst.components.burnable:IsBurning())
-            if not burning then
-                return DropEverything(self, ...)
+        local DropItemBySlot = self.DropItemBySlot
+        function self:DropItemBySlot(...)
+            local item = DropItemBySlot(self, ...)
+            if item ~= nil and IsOnFire(self) then
+                Slow(item)
             end
-            local items = {}
-            Collect(self, items)
-            DropEverything(self, ...)
-            for _, item in ipairs(items) do
-                if item:IsValid() and item.components.inventoryitem ~= nil
-                    and item.components.inventoryitem.owner == nil then
-                    Slow(item)
+            return item
+        end
+
+        local DropOverstackedExcess = self.DropOverstackedExcess
+        function self:DropOverstackedExcess(item)
+            local stackable = item.components.stackable
+            if stackable == nil or not IsOnFire(self) then
+                return DropOverstackedExcess(self, item)
+            end
+            local split = {}
+            local own = rawget(stackable, "Get")
+            local Get = stackable.Get
+            stackable.Get = function(s, n)
+                local part = Get(s, n)
+                if part ~= item then
+                    split[#split + 1] = part
                 end
+                return part
+            end
+            DropOverstackedExcess(self, item)
+            stackable.Get = own -- nil puts the class method back
+            for _, part in ipairs(split) do
+                Slow(part)
             end
         end
     end)
