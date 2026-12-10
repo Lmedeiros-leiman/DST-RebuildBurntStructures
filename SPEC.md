@@ -38,15 +38,25 @@ At load, on server and client, the mod walks `AllRecipes` and picks every prefab
 - has no `CONSTRUCTION_PLANS` entry already (so the collapsed chest, Pearl's house and the rest keep their own);
 - has 1 to 4 ingredients after the cost rule below (the menu has 4 slots); a plan that would need more, or ends up empty, is skipped.
 
-For each picked prefab it writes `CONSTRUCTION_PLANS[prefab]`, and an `AddPrefabPostInit` adds the `constructionsite` component **disabled**, with the `construction_rebuild_container` widget. The component is added on both sides, because its replica declares a network bool (`components/constructionsite_replica.lua:4`). Structures without the `structure` tag at runtime are left alone.
+For each picked prefab it writes `CONSTRUCTION_PLANS[prefab]` on both sides. Only burnt structures get the `constructionsite` component; an unburnt structure carries just an event listener and two wrapped save functions.
 
 Prefabs without a recipe (world-generated pig houses, spider dens, ruins) never get the component. Burnt plants and trees aren't structures.
 
 ### Turning it on
 
-- On `onburnt`, and on load when the structure is already burnt (the prefab re-runs `onburnt`, `treasurechest.lua:86-93`): enable the component and add the `rebuildconstructionsite` tag.
-- Structures that burnt before the mod was installed qualify too.
-- Anyone can rebuild. No recipe knowledge or prototyper is required; vanilla shows construction actions to everyone.
+Three engine facts shape this:
+
+- A client builds an entity's replicas once, from the tags it sees when the entity first arrives (`entityreplica.lua`, `ReplicateEntity`). A component added later to an entity players already see has no replica on their side, so no menu.
+- `DefaultBurntStructureFn` removes any `constructionsite` (`standardcomponents.lua:116-119`), after pushing `burntup` (`:58`).
+- Vanilla refuses construction on anything tagged `burnt`: the SCENE action (`componentactions.lua:273-290`) and `ConstructionBuilder:StartConstruction` (`components/constructionbuilder.lua:53`).
+
+So:
+
+- **Live burn.** On `burntup`, one tick later, the burnt structure is replaced by a copy spawned from its own save record (`SpawnSaveRecord`), which loads as burnt exactly like a saved world does. The copy gets the component in the frame it is spawned, then the original is removed. Rotation is copied.
+- **Load.** A wrapper on the prefab's `OnLoad` adds the component after the prefab has re-run `onburnt`. Structures that burnt before the mod was installed qualify too.
+- **Materials already added** are saved by a wrapper on the prefab's `OnSave` (`rbs_materials`) and fed back to the component on load, not saved by the component itself, which `DefaultBurntStructureFn` would drop on load.
+- **Action.** The mod adds its own SCENE action for `constructionsite` that offers CONSTRUCT on burnt structures tagged `rebuildconstructionsite`, and wraps `StartConstruction` to lift the burnt check for those only (the tag is removed and put back within the call).
+- Anyone can rebuild. No recipe knowledge or prototyper is required.
 
 ### Cost
 
@@ -59,7 +69,7 @@ Fire destroyed what burns, so the player replaces that at a discount, plus the r
 | Rare | everything else | 1 |
 
 - `percent` is the "Burnable parts cost" option (default 50%). Mod options are the server's on every client, so both sides build the same plans.
-- **Burnable list:** `log`, `boards`, `twigs`, `cutgrass`, `rope`, `papyrus`, `charcoal`, `pigskin`, `livinglog`, `beefalowool`, `cutreeds`, `manrabbit_tail`, `petals`, `petals_evil`, `bamboo`, `palmcone_scale`. A fixed list, because a client can't spawn a test item to ask whether it burns. Ingredients from other mods count as Rare.
+- **Burnable list:** `log`, `boards`, `twigs`, `cutgrass`, `rope`, `papyrus`, `charcoal`, `pigskin`, `livinglog`, `beefalowool`, `cutreeds`, `manrabbit_tail`, `petals`, `petals_evil`, `palmcone_scale`, `driftwood_log`. A fixed list, because a client can't spawn a test item to ask whether it burns. Ingredients from other mods count as Rare.
 - **Common list:** `rocks`, `flint`, `cutstone`, `nitre`, `goldnugget`, `marble`, `moonrocknugget`, `saltrock`, `nightmarefuel`.
 - Character ingredients (health, sanity, the rest of `CHARACTER_INGREDIENT`) and tech ingredients are skipped.
 - The grouping and the arithmetic are a pure function, tested outside the game (see Testing). The burnable list is checked against the game's prefabs once during implementation.
@@ -88,7 +98,7 @@ Silk doesn't burn in DST, so it is Rare.
 3. Push `onbuilt { builder = doer, pos = pos }` on the new one (`builder.lua:825`): placement animation, and other mods see a build.
 4. Remove the burnt structure. Its construction materials are consumed with it.
 
-Before completion, each added batch plays the burnt structure's hit animation, like the collapsed chest (`collapsedchest.lua:81-88`).
+Before completion, each added batch plays a wood sound.
 
 If the burnt structure is hammered before completion, `DropAllMaterials` (`components/constructionsite.lua:169`) gives back what was added.
 
@@ -137,13 +147,13 @@ English and Brazilian Portuguese, picked from the client's language: option name
 
 - Nothing runs per tick. Plans are built once at load.
 - Slow smolder: work only when a container burns.
-- **One network bool per structure that has a recipe**, from the disabled `constructionsite` replica. That is the price of using the vanilla menu. **Test first:** add the component in a prefab post-init on both sides and confirm, on a local dedicated server, that the client sees it enable when a structure burns and that joining a world with many structures shows no errors.
+- **Network:** only burnt structures carry the component (one bool plus the vanilla `constructionsite_classified` helper entity each). Unburnt structures cost nothing on the wire.
 
 ## Testing
 
 - **Outside the game (Lua 5.1, `test/`):** grouping and cost (the example table above as cases, character ingredients skipped, the "at least 1" floor, 25% and 100%, more than 4 ingredients skipped), and recipe choice with several recipes for one product.
 - **In game, local dedicated server, Forest + Caves:**
-  - the network-bool test above, first;
+  - a player sees "Rebuild" on a structure that burnt while they watched, and on one that was already burnt when they joined;
   - burn and rebuild: chest, cook pot, science machine, pig house, drying rack, a sign, a wall section; check the menu slots, the animation, position, rotation, skin, and that the new structure works;
   - two players add materials in turns; restart the server halfway; hammer a half-rebuilt structure and get the materials back;
   - collapsed chest and Pearl's house still use their own plans;

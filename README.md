@@ -1,0 +1,42 @@
+# Rebuild Burnt Structures
+
+A Don't Starve Together mod. Burnt structures can be rebuilt instead of hammered down.
+
+- **Rebuild.** A burnt structure that has a recipe opens the same "add materials" window as Pearl's house and the collapsed chest. Fill the slots, press Rebuild, and a new structure appears in the same spot with the same rotation. Players can chip in, and materials already added survive a restart. Hammering the remains gives them back.
+- **Cost.** Burnable ingredients at a discount (rounded down, at least 1), one of each rare ingredient, and stone and metal for free. At 50%:
+
+  | Structure | Rebuild cost |
+  |---|---|
+  | Shadow Manipulator | 1 living log, 1 purple gem |
+  | Alchemy Engine | 2 boards, 1 electrical doodad |
+  | Science Machine | 2 log |
+  | Crock Pot | 3 charcoal, 3 twigs |
+  | Chest | 1 board |
+  | Ice Box | 1 gears |
+
+- **Spilled items smolder longer.** Items that fall out of a burning container take about 30 seconds to catch instead of a few, enough to pick them up or wet them. Pickup, rain and the Ice Flingomatic stop the smolder as usual.
+
+What comes back is a structure as if just built: chest contents were already on the ground, and sign text, cooking progress and similar state start over. A skin comes back only if the player who finishes the rebuild owns it.
+
+## Options
+
+| Option | Values | Default |
+|---|---|---|
+| Rebuild burnt structures | on, off | on |
+| Burnable parts cost | 25%, 50%, 75%, 100% | 50% |
+| Spilled item smolder time | off, 15, 30, 60 s | 30 s |
+
+All clients need the mod: the rebuild window reads its slots on the client.
+
+## Compatibility
+
+- Structures added by other mods are rebuildable when they have a recipe with a placer. Their ingredients count as rare (1 each) unless they are on the mod's lists.
+- Structures that already have a construction plan (collapsed chest, Pearl's house) keep their own.
+- A structure whose rebuild would need more than 4 kinds of material is skipped (the window has 4 slots).
+- When a structure burns while players are near, the mod replaces it with a copy loaded from its own save data. Mods that keep a reference to the burnt entity see it removed.
+
+## Development
+
+- `SPEC.md`: design, with game-script references.
+- `lua5.1 test/test_plan.lua`: cost rules.
+- License: MIT.
