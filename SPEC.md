@@ -2,7 +2,7 @@
 
 **What:** a Don't Starve Together mod. Players rebuild a burnt structure from its remains, through the same "add materials" menu as Pearl's house and the collapsed chest, for part of the recipe's cost. Items that fall out of a burning container smolder much longer before they catch.
 
-**Status:** draft for review, 2026-12-09. Nothing built.
+**Status:** built, 0.2.0. Tested on a headless dedicated server; not yet with a game client.
 
 **Name:** "Rebuild Burnt Structures". No Workshop item found under that name (search on 2026-12-09).
 
@@ -40,7 +40,9 @@ At load, on server and client, the mod walks `AllRecipes` and picks every prefab
 
 For each picked prefab it writes `CONSTRUCTION_PLANS[prefab]` on both sides. Only burnt structures get the `constructionsite` component; an unburnt structure carries just an event listener and two wrapped save functions.
 
-Prefabs without a recipe (world-generated pig houses, spider dens, ruins) never get the component. Burnt plants and trees aren't structures.
+Prefabs without a recipe (spider dens, ruins) never get the component. World-generated pig houses are the same `pighouse` prefab as built ones, so they are rebuildable. Burnt plants and trees aren't structures.
+
+Not covered: `table_winters_feast` applies its burnt state in `OnLoadPostPass` (`table_winters_feast.lua:313-322`), which neither the copy nor the `OnLoad` wrapper sees, and `mighty_gym` saves no burnt flag, so its copy loads unburnt and is discarded. Both stay vanilla.
 
 ### Turning it on
 
@@ -60,15 +62,17 @@ So:
 
 ### Cost
 
-Fire destroyed what burns, so the player replaces that at a discount, plus the rare part that made the structure special. Stone and metal survived and cost nothing.
+Fire destroyed what burns, so the player replaces that at a discount, plus a share of the rare parts. Stone and metal survived and cost nothing.
 
 | Group | Which | Cost |
 |---|---|---|
 | Burnable | on the mod's burnable list | `floor(amount × percent)`, at least 1 |
 | Common | on the mod's common list | free |
-| Rare | everything else | 1 |
+| Rare | everything else | `ceil(amount × percent)`, at least 1 |
 
-- `percent` is the "Burnable parts cost" option (default 50%). Mod options are the server's on every client, so both sides build the same plans.
+- **Cap:** no ingredient costs more than vanilla's hammer-and-craft: `amount − ceil(amount × TUNING.BURNT_HAMMER_LOOT_PERCENT)` (0.25; `lootdropper.lua:143-147`). Without it, 1-of ingredients and the 100% option cost more than vanilla for many structures.
+- **Floor:** when every ingredient comes out free but one isn't common, the plan charges 1 of the first burnable ingredient, else the first rare one. A sign costs 1 board where vanilla's hammer-and-craft is free; that is the only case where the mod costs more (8 vanilla structures, 1 item each).
+- `percent` is the "Rebuild cost" option (25, 35, 50 or 75%; default 50%). Mod options are the server's on every client, so both sides build the same plans.
 - **Burnable list:** `log`, `boards`, `twigs`, `cutgrass`, `rope`, `papyrus`, `charcoal`, `pigskin`, `livinglog`, `beefalowool`, `cutreeds`, `manrabbit_tail`, `petals`, `petals_evil`, `palmcone_scale`, `driftwood_log`. A fixed list, because a client can't spawn a test item to ask whether it burns. Ingredients from other mods count as Rare.
 - **Common list:** `rocks`, `flint`, `cutstone`, `nitre`, `goldnugget`, `marble`, `moonrocknugget`, `saltrock`, `nightmarefuel`.
 - Character ingredients (health, sanity, the rest of `CHARACTER_INGREDIENT`) and tech ingredients are skipped.
@@ -78,14 +82,15 @@ Examples with 50% (recipes from `recipes.lua:382-582`):
 
 | Structure | Recipe | Rebuild cost |
 |---|---|---|
-| Shadow Manipulator | 3 living log, 1 purple gem, 7 nightmare fuel | 1 living log, 1 purple gem |
+| Shadow Manipulator | 3 living log, 1 purple gem, 7 nightmare fuel | 1 living log |
 | Alchemy Engine | 4 boards, 2 cut stone, 2 electrical doodad | 2 boards, 1 electrical doodad |
 | Science Machine | 1 gold, 4 log, 4 rocks | 2 log |
 | Crock Pot | 3 cut stone, 6 charcoal, 6 twigs | 3 charcoal, 3 twigs |
 | Chest | 3 boards | 1 board |
 | Pig House | 4 boards, 3 cut stone, 4 pig skin | 2 boards, 2 pig skin |
-| Ice Box | 2 gold, 1 gears, 1 cut stone | 1 gears |
-| Tent | 6 silk, 4 twigs, 3 rope | 1 silk, 2 twigs, 1 rope |
+| Tent | 6 silk, 4 twigs, 3 rope | 3 silk, 2 twigs, 1 rope |
+| Rabbit Hutch | 4 boards, 10 carrot, 4 bunny puff | 2 boards, 5 carrot, 2 bunny puff |
+| Sign | 1 board | 1 board |
 
 Silk doesn't burn in DST, so it is Rare.
 
@@ -96,7 +101,9 @@ Silk doesn't burn in DST, so it is Rare.
 1. Record position, rotation (`Transform:GetRotation()`) and `skinname`.
 2. Spawn the new structure with `SpawnPrefab(prefab, skinname, nil, doer.userid)`, so the skin comes back only when the rebuilder owns it, as in vanilla building. Set position and rotation.
 3. Push `onbuilt { builder = doer, pos = pos }` on the new one (`builder.lua:825`): placement animation, and other mods see a build.
-4. Remove the burnt structure. Its construction materials are consumed with it.
+4. **Uses:** if the new structure has `finiteuses` (tent, siesta lean-to, salt lick), set its uses to what the old one had when it caught fire plus `ceil(10% × max)`, between 1 and 15, capped at the max. The uses are recorded on `onignite`, because some prefabs zero them once burnt (`saltlick.lua:99-103`), and saved as `rbs_uses`. Otherwise burning a worn tent and rebuilding it would be the cheapest refill.
+5. **Upgrades:** if the old structure has `upgradeable.numupgrades > 0`, spawn its `lootdropper.loot` (the upgraded chest's Enlightened Shard, `treasurechest.lua:335-337`), as vanilla's hammer would. The new structure is not upgraded.
+6. Remove the burnt structure. Its construction materials are consumed with it.
 
 Before completion, each added batch plays a wood sound.
 
@@ -105,7 +112,7 @@ If the burnt structure is hammered before completion, `DropAllMaterials` (`compo
 ### What is lost
 
 - Container contents: already on the ground when it burnt.
-- Internal state: sign text, cooking progress, a pig house's pig, an upgraded chest's size. The new structure starts as if just built.
+- Internal state: sign text, cooking progress, a pig house's pig, an upgraded chest's size (its shard drops). The new structure starts as if just built, except for uses.
 
 ### Hooks for other mods
 
@@ -159,10 +166,11 @@ English and Brazilian Portuguese, picked from the client's language: option name
 
 ## Testing
 
-- **Outside the game (Lua 5.1, `test/`):** grouping and cost (the example table above as cases, character ingredients skipped, the "at least 1" floor, 25% and 100%, more than 4 ingredients skipped), and recipe choice with several recipes for one product.
+- **Outside the game (Lua 5.1, `test/`):** grouping and cost (the example table above as cases, rounding per group, the vanilla cap, the 1-item floor, more than 4 ingredients skipped), the uses repair, and recipe choice with several recipes for one product.
 - **In game, local dedicated server, Forest + Caves:**
   - a player sees "Rebuild" on a structure that burnt while they watched, and on one that was already burnt when they joined;
   - burn and rebuild: chest, cook pot, science machine, pig house, drying rack, a sign, a wall section; check the menu slots, the animation, position, rotation, skin, and that the new structure works;
+  - a tent with 5 uses left burns and comes back with 7; an upgraded chest drops its shard when rebuilt;
   - two players add materials in turns; restart the server halfway; hammer a half-rebuilt structure and get the materials back;
   - collapsed chest and Pearl's house still use their own plans;
   - burn a full chest: spilled items smolder for about 30 s near the fire, and stop when picked up;

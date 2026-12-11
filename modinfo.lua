@@ -5,11 +5,11 @@ end
 
 name = T("Rebuild Burnt Structures", "Reconstruir Estruturas Queimadas")
 description = T(
-    "Burnt structures can be rebuilt through the same \"add materials\" menu as Pearl's house, for part of their recipe: the burnable parts at a discount and one of each rare part. Stone and metal survived the fire and are free.\n\nItems that fall out of a burning container still catch fire, but smolder for a fixed time (30 seconds by default) before bursting into flames, so there's time to save them.",
-    "Estruturas queimadas podem ser reconstruídas pelo mesmo menu de \"adicionar materiais\" da casa da Pearl, por parte da receita: as partes que queimam com desconto e uma de cada parte rara. Pedra e metal sobreviveram ao fogo e saem de graça.\n\nItens que caem de um container em chamas ainda pegam fogo, mas soltam fumaça por um tempo fixo (30 segundos por padrão) antes de virar chamas, dando tempo de salvá-los."
+    "Burnt structures can be rebuilt through the same \"add materials\" menu as Pearl's house, for at most what hammering the remains and crafting a new one costs (at least 1 item). Stone and metal survived the fire and are free. Tents and salt licks come back with the uses they had, plus a few.\n\nItems that fall out of a burning container still catch fire, but smolder for a fixed time (30 seconds by default) before bursting into flames, so there's time to save them.",
+    "Estruturas queimadas podem ser reconstruídas pelo mesmo menu de \"adicionar materiais\" da casa da Pearl, por no máximo o que custa martelar os restos e construir de novo (no mínimo 1 item). Pedra e metal sobreviveram ao fogo e saem de graça. Barracas e lambedores de sal voltam com os usos que tinham, mais alguns.\n\nItens que caem de um container em chamas ainda pegam fogo, mas soltam fumaça por um tempo fixo (30 segundos por padrão) antes de virar chamas, dando tempo de salvá-los."
 )
 author = "Frytura"
-version = "0.1.0"
+version = "0.2.0"
 
 api_version = 10
 dst_compatible = true
@@ -35,14 +35,14 @@ configuration_options = {
     },
     {
         name = "cost_percent",
-        label = T("Burnable parts cost", "Custo das partes que queimam"),
-        hover = T("Share of each burnable ingredient to pay, rounded down, at least 1. Rare parts cost 1, stone and metal are free.",
-            "Parte de cada ingrediente que queima a pagar, arredondada para baixo, no mínimo 1. Partes raras custam 1, pedra e metal saem de graça."),
+        label = T("Rebuild cost", "Custo da reconstrução"),
+        hover = T("Share of each ingredient to pay: burnable parts rounded down, rare parts rounded up. Stone and metal are free. At most vanilla's hammer-and-craft cost, at least 1 item.",
+            "Parte de cada ingrediente a pagar: partes que queimam arredondadas para baixo, partes raras para cima. Pedra e metal saem de graça. No máximo o custo de martelar e construir no vanilla, no mínimo 1 item."),
         options = {
             { description = "25%", data = 0.25 },
+            { description = "35%", data = 0.35 },
             { description = "50%", data = 0.5 },
             { description = "75%", data = 0.75 },
-            { description = "100%", data = 1 },
         },
         default = 0.5,
     },

@@ -28,7 +28,7 @@ if REBUILD then
         local picked = Plan.pick_recipes(G.AllRecipes, G.IsRecipeValid)
         for product, rec in pairs(picked) do
             if G.CONSTRUCTION_PLANS[product] == nil then
-                local plan = Plan.plan(rec.ingredients or {}, PERCENT)
+                local plan = Plan.plan(rec.ingredients or {}, PERCENT, G.TUNING.BURNT_HAMMER_LOOT_PERCENT)
                 if plan ~= nil then
                     local ings = {}
                     for i, v in ipairs(plan) do
@@ -103,6 +103,23 @@ if REBUILD then
             new:PushEvent("onbuilt", { builder = doer, pos = G.Vector3(x, y, z) })
             -- Builder:DoBuild does both; some prefabs place themselves in OnBuiltFn.
             new:OnBuilt(doer)
+            -- Uses left when it caught fire, plus a small repair, so burning
+            -- a worn tent or salt lick is no cheap refill.
+            local uses = new.components.finiteuses
+            local old_uses = inst._rbs_uses
+                or (inst.components.finiteuses ~= nil and inst.components.finiteuses:GetUses() or nil)
+            if uses ~= nil and old_uses ~= nil then
+                uses:SetUses(math.min(uses.total, old_uses + Plan.repair_uses(uses.total)))
+            end
+            -- An upgrade's item (the upgraded chest's Enlightened Shard) is
+            -- the structure's fixed loot; vanilla gives it back on hammering.
+            local loot = inst.components.lootdropper
+            local upgrade = inst.components.upgradeable
+            if loot ~= nil and loot.loot ~= nil and upgrade ~= nil and upgrade.numupgrades > 0 then
+                for _, prefab in ipairs(loot.loot) do
+                    loot:SpawnLootPrefab(prefab)
+                end
+            end
             -- Open hook: anyone may listen, nobody has to. `old` is still valid here.
             Announce("rebuildburnt_rebuilt", { old = inst, new = new, doer = doer })
             inst:Remove()
@@ -192,6 +209,12 @@ if REBUILD then
                 return
             end
             inst:ListenForEvent("burntup", OnBurntUp)
+            if inst.components.finiteuses ~= nil then
+                -- Some prefabs zero their uses once burnt (saltlick.lua).
+                inst:ListenForEvent("onignite", function(inst)
+                    inst._rbs_uses = inst.components.finiteuses:GetUses()
+                end)
+            end
 
             -- Materials already added are saved with the structure, not the
             -- component: the component isn't part of the prefab, and
@@ -204,6 +227,8 @@ if REBUILD then
                 if saved ~= nil then
                     data.rbs_materials = saved.materials
                 end
+                -- Also while burning: the prefab saves that as burnt.
+                data.rbs_uses = inst._rbs_uses
                 return refs
             end
 
@@ -213,6 +238,9 @@ if REBUILD then
                     OnLoad(inst, data, ...)
                 end
                 if inst:HasTag("burnt") then
+                    if data ~= nil and data.rbs_uses ~= nil then
+                        inst._rbs_uses = data.rbs_uses
+                    end
                     local site = SetUpSite(inst)
                     if data ~= nil and data.rbs_materials ~= nil then
                         site:OnLoad({ materials = data.rbs_materials })
