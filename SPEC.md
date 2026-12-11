@@ -116,29 +116,28 @@ No dependency in either direction. The mod pushes two server-side events, on the
 
 What other mods do with them (carry state over, refund, ignore) is their business.
 
-## Feature 2: Slow smolder for spilled items
+## Feature 2: Fixed smolder time for spilled items
 
-When a container burns, `DefaultBurntStructureFn` drops its contents next to the fire. In vanilla they catch within seconds, before anyone can react. This feature doesn't make them fireproof; it makes them smolder much longer, so players have time to pick them up, wet them or move them.
+When a container burns, `DefaultBurntStructureFn` drops its contents next to the fire. In vanilla they catch within seconds, before anyone can react. This feature makes no item fireproof and doesn't change when an item catches. It only makes the smolder last a fixed time, so players have time to pick items up, wet them or move them.
 
 ### How vanilla smolders an item
 
 - Nearby fire adds heat through `Propagator:AddHeat`. When `currentheat` passes `flashpoint`, `DefaultIgniteFn` calls `Burnable:StartWildfire`, and the item starts smoldering (`propagator.lua:137-165`, `standardcomponents.lua:6-10`).
 - Smolder time is the item's own `propagator.flashpoint` (`burnable.lua:279-282`). Items use `MakeSmallPropagator`, so that is 5-10 (`standardcomponents.lua:204`).
 - Every 2 s (`SMOLDER_TICK_TIME`) the remaining time drops by `2 × heatmod`, where `heatmod` is 1 to 2.2 depending on heat within 12 units. At 0 the item ignites (`burnable.lua:212-246`). So a spilled item next to a burning chest smolders for about 2.5-10 s.
+- `SmolderUpdate` also stops the smolder when the time remaining exceeds `flashpoint × 1.1` (`burnable.lua:240-244`).
 - Picking a smoldering item up stops the smolder (`inventoryitem.lua:436-438`). Rain slows or reverses it (`burnable.lua:224-232`).
 
 ### What the mod does
 
-- Wrap `Container:DropEverything` (`container.lua:182-205`) on the server. When the container's entity has the `burnt` tag (set at `standardcomponents.lua:53`, before the drop at `:81`) or is burning, note the items before calling the original. For every item that ended up out of the container and has a `propagator`:
-  - remember its original `flashpoint`;
-  - raise `flashpoint` to the "Spilled item smolder time" option (default 30), if that is higher.
-- One number does both jobs: the item needs more heat before it starts smoldering, and once it smolders it takes `flashpoint / heatmod` seconds to ignite. At 30 that is 30 s in normal heat and about 14 s next to a large fire.
-- The item looks and behaves like any smoldering item: smoke, pick it up to stop it, wet it, Ice Flingomatic. No new rule for players to learn.
-- **Restore the original flashpoint** on pickup (`onputininventory`) or ignition (`onignite`). Never restore it while the item is smoldering: `SmolderUpdate` stops the smolder when time remaining exceeds `flashpoint × 1.1` (`burnable.lua:240-244`), so lowering it mid-smolder would silently put it out. If neither event happens within a few minutes, restore it at the next moment it isn't smoldering.
-- `flashpoint` isn't saved, so a server restart puts every item back to vanilla. That's acceptable.
-- Nested containers dropped by the same call are covered, because `DropEverything` recurses through the wrapped method.
-- Uncompromising Mode's winter propagator still feeds heat through the vanilla `AddHeat`, which compares against `flashpoint`.
-- **To check during implementation:** the treasure chest's "collapsed" path (`treasurechest.lua:202-230`) drops through a different function. If it bypasses `DropEverything`, wrap that path too.
+- Every item a burning container spills (the container is `burnt` or burning) is **watched** for 5 minutes. The drops come through `Container:DropItemBySlot` and, for overstacked slots, the split-off stacks of `Container:DropOverstackedExcess` (`container.lua:120-142`, `:228-244`).
+- A watched item catches exactly as in vanilla, at its own flashpoint.
+- When it starts smoldering, the mod takes over the clock: it parks `flashpoint` and `smoldertimeremaining` at a huge value, so vanilla's `SmolderUpdate` neither ignites it nor puts it out, and starts a timer of "Spilled item smolder time" seconds (default 30), the same whatever the heat around it.
+- When the timer runs out and the item is still smoldering, it ignites. If it is raining (and the item has no rain immunity), it stops smoldering instead, as a vanilla smolder would in rain.
+- Anything that calls `StopSmoldering` (pickup, Ice Flingomatic, `Ignite`) first restores the item's own flashpoint, then runs vanilla, so the heat reset inside `StopSpreading` uses the real value. If the item catches again later while still watched, it gets the full time again.
+- After 5 minutes (or on pickup, once not smoldering) the item is unwatched: its `StartWildfire` and `StopSmoldering` go back to what they were, including another mod's wrapper.
+- Nothing is saved: a server restart leaves every item vanilla.
+- Uncompromising Mode wraps `StartWildfire` on each burnable; the mod wraps that wrapper and puts it back.
 
 ## Options (server)
 

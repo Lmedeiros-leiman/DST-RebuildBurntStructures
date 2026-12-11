@@ -1,4 +1,5 @@
 local G = GLOBAL
+local rawget = G.rawget -- not in the mod environment (mods.lua builds it)
 local Plan = G.require("rebuildburnt/plan")
 
 local REBUILD = GetModConfigData("rebuild") ~= false
@@ -223,51 +224,109 @@ if REBUILD then
 end
 
 --------------------------------------------------------------------------
--- Items spilled by a burning container smolder longer
+-- Items spilled by a burning container smolder for a fixed time
 --------------------------------------------------------------------------
+-- Catching works as in vanilla: heat from the fire makes a spilled item
+-- start smoldering at its own flashpoint. Only the smolder itself changes:
+-- it lasts SMOLDER_TIME seconds, whatever the heat around it, instead of
+-- the item's flashpoint (5-10) shortened by nearby fire (burnable.lua,
+-- SmolderUpdate). Pickup, Ice Flingomatic or anything else that calls
+-- StopSmoldering still saves the item.
 
 if SMOLDER_TIME > 0 and G.TheNet:GetIsServer() then
-    local RESTORE_CHECK = 10
-    local RESTORE_AFTER = 300
+    local WATCH_TIME = 300 -- how long a spilled item stays watched
+    -- Larger than any vanilla smolder clock: SmolderUpdate neither ignites
+    -- the item nor stops the smolder while this mod's timer runs.
+    local HOLD = 1e9
 
-    local function Restore(item)
-        local orig = item._rbs_flashpoint
-        if orig == nil then
-            return
-        end
-        if item._rbs_task ~= nil then
-            item._rbs_task:Cancel()
-            item._rbs_task = nil
+    local function EndHold(item)
+        if item._rbs_flashpoint ~= nil and item.components.propagator ~= nil then
+            item.components.propagator.flashpoint = item._rbs_flashpoint
         end
         item._rbs_flashpoint = nil
-        item:RemoveEventCallback("onputininventory", Restore)
-        item:RemoveEventCallback("onignite", Restore)
-        if item.components.propagator ~= nil then
-            item.components.propagator.flashpoint = orig
+        if item._rbs_timer ~= nil then
+            item._rbs_timer:Cancel()
+            item._rbs_timer = nil
         end
     end
 
-    -- Lowering flashpoint mid-smolder would put the smolder out
-    -- (SmolderUpdate stops it when time left > flashpoint * 1.1), so wait.
-    local function TryRestore(item)
-        item._rbs_task = nil
-        if item.components.burnable ~= nil and item.components.burnable:IsSmoldering() then
-            item._rbs_task = item:DoTaskInTime(RESTORE_CHECK, TryRestore)
-        else
-            Restore(item)
-        end
-    end
-
-    local function Slow(item)
-        local prop = item.components.propagator
-        if prop == nil or item._rbs_flashpoint ~= nil or prop.flashpoint >= SMOLDER_TIME then
+    local function OnSmolderDone(item)
+        item._rbs_timer = nil
+        local burnable = item.components.burnable
+        if burnable == nil or not burnable:IsSmoldering() then
+            EndHold(item)
             return
         end
-        item._rbs_flashpoint = prop.flashpoint
-        prop.flashpoint = SMOLDER_TIME
-        item:ListenForEvent("onputininventory", Restore)
-        item:ListenForEvent("onignite", Restore)
-        item._rbs_task = item:DoTaskInTime(RESTORE_AFTER, TryRestore)
+        -- Rain puts a vanilla smolder out; keep that.
+        local rained = G.TheWorld.state.israining and item.components.rainimmunity == nil
+        burnable:StopSmoldering() -- restores the flashpoint first (below)
+        if not rained then
+            burnable:Ignite()
+        end
+    end
+
+    local function Unwatch(item)
+        local burnable = item.components.burnable
+        if burnable ~= nil and burnable:IsSmoldering() then
+            -- Let the smolder finish first; look again shortly.
+            if item._rbs_unwatch == nil then
+                item._rbs_unwatch = item:DoTaskInTime(10, function()
+                    item._rbs_unwatch = nil
+                    Unwatch(item)
+                end)
+            end
+            return
+        end
+        EndHold(item)
+        if item._rbs_unwatch ~= nil then
+            item._rbs_unwatch:Cancel()
+            item._rbs_unwatch = nil
+        end
+        if burnable ~= nil then
+            burnable.StartWildfire = item._rbs_StartWildfire
+            burnable.StopSmoldering = item._rbs_StopSmoldering
+        end
+        item._rbs_watched = nil
+        item:RemoveEventCallback("onputininventory", Unwatch)
+    end
+
+    local function Watch(item)
+        local burnable = item.components.burnable
+        if burnable == nil or item.components.propagator == nil or item._rbs_watched then
+            return
+        end
+        item._rbs_watched = true
+
+        -- Keep whatever sits on the instance (another mod's wrapper), so
+        -- Unwatch can put it back; nil falls back to the class method.
+        item._rbs_StartWildfire = rawget(burnable, "StartWildfire")
+        item._rbs_StopSmoldering = rawget(burnable, "StopSmoldering")
+        local StartWildfire = burnable.StartWildfire
+        local StopSmoldering = burnable.StopSmoldering
+
+        burnable.StartWildfire = function(self, ...)
+            local was = self:IsSmoldering()
+            StartWildfire(self, ...)
+            if not was and self:IsSmoldering() and item._rbs_timer == nil then
+                local prop = item.components.propagator
+                item._rbs_flashpoint = prop.flashpoint
+                prop.flashpoint = HOLD
+                self.smoldertimeremaining = HOLD
+                item._rbs_timer = item:DoTaskInTime(SMOLDER_TIME, OnSmolderDone)
+            end
+        end
+
+        burnable.StopSmoldering = function(self, ...)
+            -- StopSpreading inside uses the flashpoint to reset heat.
+            EndHold(item)
+            return StopSmoldering(self, ...)
+        end
+
+        item:ListenForEvent("onputininventory", Unwatch)
+        item._rbs_unwatch = item:DoTaskInTime(WATCH_TIME, function()
+            item._rbs_unwatch = nil
+            Unwatch(item)
+        end)
     end
 
     local function IsOnFire(container)
@@ -284,7 +343,7 @@ if SMOLDER_TIME > 0 and G.TheNet:GetIsServer() then
         function self:DropItemBySlot(...)
             local item = DropItemBySlot(self, ...)
             if item ~= nil and IsOnFire(self) then
-                Slow(item)
+                Watch(item)
             end
             return item
         end
@@ -308,7 +367,7 @@ if SMOLDER_TIME > 0 and G.TheNet:GetIsServer() then
             DropOverstackedExcess(self, item)
             stackable.Get = own -- nil puts the class method back
             for _, part in ipairs(split) do
-                Slow(part)
+                Watch(part)
             end
         end
     end)

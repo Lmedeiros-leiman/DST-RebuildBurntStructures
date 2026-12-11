@@ -5,8 +5,8 @@ end
 
 name = T("Rebuild Burnt Structures", "Reconstruir Estruturas Queimadas")
 description = T(
-    "Burnt structures can be rebuilt through the same \"add materials\" menu as Pearl's house, for part of their recipe: the burnable parts at a discount and one of each rare part. Stone and metal survived the fire and are free.\n\nItems that fall out of a burning container smolder much longer before they catch, so there's time to save them.",
-    "Estruturas queimadas podem ser reconstruídas pelo mesmo menu de \"adicionar materiais\" da casa da Pearl, por parte da receita: as partes que queimam com desconto e uma de cada parte rara. Pedra e metal sobreviveram ao fogo e saem de graça.\n\nItens que caem de um container em chamas demoram muito mais para pegar fogo, dando tempo de salvá-los."
+    "Burnt structures can be rebuilt through the same \"add materials\" menu as Pearl's house, for part of their recipe: the burnable parts at a discount and one of each rare part. Stone and metal survived the fire and are free.\n\nItems that fall out of a burning container still catch fire, but smolder for 30 seconds before bursting into flames, so there's time to save them.",
+    "Estruturas queimadas podem ser reconstruídas pelo mesmo menu de \"adicionar materiais\" da casa da Pearl, por parte da receita: as partes que queimam com desconto e uma de cada parte rara. Pedra e metal sobreviveram ao fogo e saem de graça.\n\nItens que caem de um container em chamas ainda pegam fogo, mas soltam fumaça por 30 segundos antes de virar chamas, dando tempo de salvá-los."
 )
 author = "Frytura"
 version = "0.1.0"
@@ -49,8 +49,8 @@ configuration_options = {
     {
         name = "smolder_time",
         label = T("Spilled item smolder time", "Tempo de fumaça dos itens derramados"),
-        hover = T("Items that fall out of a burning container smolder this long before they catch.",
-            "Itens que caem de um container em chamas soltam fumaça por esse tempo antes de pegar fogo."),
+        hover = T("Items that fall out of a burning container smolder this long before bursting into flames, whatever the fire around them.",
+            "Itens que caem de um container em chamas soltam fumaça por esse tempo antes de virar chamas, seja qual for o fogo em volta."),
         options = {
             { description = T("Off", "Desligado"), data = 0 },
             { description = "15s", data = 15 },
