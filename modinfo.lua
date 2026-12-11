@@ -5,8 +5,8 @@ end
 
 name = T("Rebuild Burnt Structures", "Reconstruir Estruturas Queimadas")
 description = T(
-    "Burnt structures can be rebuilt through the same \"add materials\" menu as Pearl's house, for part of their recipe: the burnable parts at a discount and one of each rare part. Stone and metal survived the fire and are free.\n\nItems that fall out of a burning container still catch fire, but smolder for 30 seconds before bursting into flames, so there's time to save them.",
-    "Estruturas queimadas podem ser reconstruídas pelo mesmo menu de \"adicionar materiais\" da casa da Pearl, por parte da receita: as partes que queimam com desconto e uma de cada parte rara. Pedra e metal sobreviveram ao fogo e saem de graça.\n\nItens que caem de um container em chamas ainda pegam fogo, mas soltam fumaça por 30 segundos antes de virar chamas, dando tempo de salvá-los."
+    "Burnt structures can be rebuilt through the same \"add materials\" menu as Pearl's house, for part of their recipe: the burnable parts at a discount and one of each rare part. Stone and metal survived the fire and are free.\n\nItems that fall out of a burning container still catch fire, but smolder for a fixed time (30 seconds by default) before bursting into flames, so there's time to save them.",
+    "Estruturas queimadas podem ser reconstruídas pelo mesmo menu de \"adicionar materiais\" da casa da Pearl, por parte da receita: as partes que queimam com desconto e uma de cada parte rara. Pedra e metal sobreviveram ao fogo e saem de graça.\n\nItens que caem de um container em chamas ainda pegam fogo, mas soltam fumaça por um tempo fixo (30 segundos por padrão) antes de virar chamas, dando tempo de salvá-los."
 )
 author = "Frytura"
 version = "0.1.0"

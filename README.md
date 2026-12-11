@@ -14,7 +14,7 @@ A Don't Starve Together mod. Burnt structures can be rebuilt instead of hammered
   | Chest | 1 board |
   | Ice Box | 1 gears |
 
-- **Spilled items smolder for a fixed time.** Items that fall out of a burning container catch fire exactly as in vanilla, but once they start smoking they take 30 seconds to burst into flames, instead of a few, whatever the fire around them. Enough to pick them up or wet them. Pickup and the Ice Flingomatic stop the smolder as usual; in rain it goes out instead of igniting.
+- **Spilled items smolder for a fixed time.** Items that fall out of a burning container catch fire exactly as in vanilla, but once they start smoking they take a fixed time (30 seconds by default) to burst into flames, instead of a few seconds, whatever the fire around them. Enough to pick them up or wet them. Pickup and the Ice Flingomatic stop the smolder as usual; in rain it goes out instead of igniting.
 
 What comes back is a structure as if just built: chest contents were already on the ground, and sign text, cooking progress and similar state start over. A skin comes back only if the player who finishes the rebuild owns it.
 

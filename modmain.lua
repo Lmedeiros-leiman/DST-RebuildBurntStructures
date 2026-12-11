@@ -241,7 +241,10 @@ if SMOLDER_TIME > 0 and G.TheNet:GetIsServer() then
 
     local function EndHold(item)
         if item._rbs_flashpoint ~= nil and item.components.propagator ~= nil then
-            item.components.propagator.flashpoint = item._rbs_flashpoint
+            local prop = item.components.propagator
+            prop.flashpoint = item._rbs_flashpoint
+            -- The heat cap may have been computed from the held value.
+            prop:CalculateHeatCap()
         end
         item._rbs_flashpoint = nil
         if item._rbs_timer ~= nil then
