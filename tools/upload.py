@@ -22,11 +22,13 @@ class ParamStrings(C.Structure):
 
 
 class CreateResult(C.Structure):  # CreateItemResult_t, callback 3403
+    _layout_ = "ms"
     _pack_ = 4
     _fields_ = [("eresult", C.c_int32), ("item", C.c_uint64), ("legal", C.c_bool)]
 
 
 class SubmitResult(C.Structure):  # SubmitItemUpdateResult_t, callback 3404
+    _layout_ = "ms"
     _pack_ = 4
     _fields_ = [("eresult", C.c_int32), ("legal", C.c_bool), ("item", C.c_uint64)]
 
@@ -38,6 +40,8 @@ def fn(s, name, res, args):
 
 
 def main():
+    if len(sys.argv) < 2:
+        sys.exit("usage: upload.py create|update ... (see the header of this file)")
     mode, args = sys.argv[1], sys.argv[2:]
     work = os.path.join(os.environ.get("TMPDIR", "/tmp"), "dst-upload")
     os.makedirs(work, exist_ok=True)
