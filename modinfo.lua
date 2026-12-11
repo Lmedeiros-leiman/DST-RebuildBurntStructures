@@ -22,6 +22,9 @@ client_only_mod = false
 
 server_filter_tags = { "rebuild", "burnt" }
 
+icon_atlas = "modicon.xml"
+icon = "modicon.tex"
+
 configuration_options = {
     {
         name = "rebuild",

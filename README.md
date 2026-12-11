@@ -64,4 +64,5 @@ Rebuild costs live in vanilla's `CONSTRUCTION_PLANS[prefab]`, built when the `wo
 
 - `SPEC.md`: design, with game-script references.
 - `lua5.1 test/test_plan.lua`: cost rules.
+- Release: bump `version` in `modinfo.lua`, commit, run `tools/pack.sh`, upload `build/rebuild-burnt-structures/` with `tools/upload.py update <id> ...` (the item id is in `workshop.ids`; `preview.png` and `workshop_description.txt` are the Workshop page), then `tools/pack.sh --record live` and commit `releases.txt`.
 - License: MIT.
