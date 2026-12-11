@@ -94,7 +94,8 @@ if REBUILD then
                 return
             end
             for prefab in pairs(site.materials) do
-                if G.Prefabs[prefab] == nil then
+                -- SpawnPrefab drops a legacy path ("dir/name") the same way.
+                if G.Prefabs[prefab:match("[^/]*$")] == nil then
                     site.materials[prefab] = nil
                 end
             end
