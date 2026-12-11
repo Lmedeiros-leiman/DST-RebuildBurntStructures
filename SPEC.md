@@ -103,7 +103,7 @@ Silk doesn't burn in DST, so it is Rare.
 3. Push `onbuilt { builder = doer, pos = pos }` on the new one (`builder.lua:825`): placement animation, and other mods see a build.
 4. **Uses:** if the new structure has `finiteuses` (tent, siesta lean-to, salt lick), set its uses to what the old one had when it caught fire plus `ceil(10% × max)`, between 1 and 15, capped at the max. The uses are recorded on `onignite`, because some prefabs zero them once burnt (`saltlick.lua:99-103`), and saved as `rbs_uses`. Otherwise burning a worn tent and rebuilding it would be the cheapest refill.
 5. **Upgrades:** if the old structure has `upgradeable.numupgrades > 0`, spawn its `lootdropper.loot` (the upgraded chest's Enlightened Shard, `treasurechest.lua:335-337`), as vanilla's hammer would. The new structure is not upgraded.
-6. Remove the burnt structure. Its construction materials are consumed with it.
+6. Consume the plan's materials and drop any left over (materials saved under an older plan or option), then remove the burnt structure.
 
 Before completion, each added batch plays a wood sound.
 
@@ -151,7 +151,7 @@ When a container burns, `DefaultBurntStructureFn` drops its contents next to the
 | Option | Values | Default |
 |---|---|---|
 | Rebuild burnt structures | on, off | on |
-| Burnable parts cost | 25%, 50%, 75%, 100% (rounded down, at least 1) | 50% |
+| Rebuild cost | 25%, 35%, 50%, 75% (see Cost) | 50% |
 | Spilled item smolder time | off, 15, 30, 60 seconds | 30 |
 
 ## Strings

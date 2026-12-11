@@ -120,6 +120,13 @@ if REBUILD then
                     loot:SpawnLootPrefab(prefab)
                 end
             end
+            -- Consume the plan, give back the rest: materials saved under an
+            -- older plan (other option, older version) can be off-plan or
+            -- over it, and vanilla's OnLoad keeps them.
+            for _, v in ipairs(G.CONSTRUCTION_PLANS[inst.prefab] or {}) do
+                site:RemoveMaterial(v.type, v.amount)
+            end
+            site:DropAllMaterials()
             -- Open hook: anyone may listen, nobody has to. `old` is still valid here.
             Announce("rebuildburnt_rebuilt", { old = inst, new = new, doer = doer })
             inst:Remove()
