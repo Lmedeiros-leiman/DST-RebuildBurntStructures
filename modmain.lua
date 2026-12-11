@@ -85,6 +85,22 @@ if REBUILD then
             G.TheWorld:PushEvent(event, data)
         end
 
+        -- Gives back what was added. A material whose prefab no longer
+        -- exists (a mod was removed or changed) is skipped: SpawnPrefab
+        -- would return nil and DropAllMaterials would crash on it.
+        local function DropMaterials(inst)
+            local site = inst.components.constructionsite
+            if site == nil then
+                return
+            end
+            for prefab in pairs(site.materials) do
+                if G.Prefabs[prefab] == nil then
+                    site.materials[prefab] = nil
+                end
+            end
+            site:DropAllMaterials()
+        end
+
         local function OnConstructed(inst, doer)
             local site = inst.components.constructionsite
             if not site:IsComplete() then
@@ -126,17 +142,10 @@ if REBUILD then
             for _, v in ipairs(G.CONSTRUCTION_PLANS[inst.prefab] or {}) do
                 site:RemoveMaterial(v.type, v.amount)
             end
-            site:DropAllMaterials()
+            DropMaterials(inst)
             -- Open hook: anyone may listen, nobody has to. `old` is still valid here.
             Announce("rebuildburnt_rebuilt", { old = inst, new = new, doer = doer })
             inst:Remove()
-        end
-
-        local function DropMaterials(inst)
-            local site = inst.components.constructionsite
-            if site ~= nil then
-                site:DropAllMaterials()
-            end
         end
 
         -- The hammer's finish callback removes the structure before
