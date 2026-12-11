@@ -245,7 +245,9 @@ if REBUILD then
                     data.rbs_materials = saved.materials
                 end
                 -- Also while burning: the prefab saves that as burnt.
-                data.rbs_uses = inst._rbs_uses
+                if inst:HasTag("burnt") or (inst.components.burnable ~= nil and inst.components.burnable:IsBurning()) then
+                    data.rbs_uses = inst._rbs_uses
+                end
                 return refs
             end
 
