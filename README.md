@@ -2,7 +2,7 @@
 
 A Don't Starve Together mod. Burnt structures can be rebuilt instead of hammered down.
 
-- **Rebuild.** A burnt structure that has a recipe opens the same "add materials" window as Pearl's house and the collapsed chest. Fill the slots, press Rebuild, and a new structure appears in the same spot with the same rotation. Players can chip in, and materials already added survive a restart. Hammering the remains gives them back.
+- **Rebuild.** A burnt structure that has a recipe opens the same "add materials" window as Pearl's house and the collapsed chest. Fill the slots, press Rebuild, and a new structure appears in the same spot with the same rotation. Players can chip in, and materials already added survive a restart. Hammering the remains gives them back. If a lower price makes your saved materials enough, select Rebuild once to finish and get any excess back.
 - **Cost.** Cheap, never free. A share of each ingredient: ordinary burnable ones (boards, logs, twigs…) rounded down, stone, flint, nitre and cut stone at half that share, and everything else (nightmare fuel, living logs, gold, gems, other mods' items) rounded up; each at least 1. The option is a starting share; rounding and the rules below adjust it. No ingredient costs more than vanilla's way, which is hammering the remains (about 25% comes back) and crafting a new one, so a part hammering gives back in full (a single gold nugget, a single gem) isn't charged. When that leaves nothing to pay, the rebuild costs 1 of the first burnable ingredient, else the first stone-like one, so a sign costs 1 board where vanilla's hammer-and-craft is free. A structure made only of parts hammering gives back gets no rebuild, except the Mushlight, which costs 1 manure. Structures whose recipe costs health or another stat (the Meat Effigy) get no rebuild: hammer them as in vanilla. At 50%:
 
   | Structure | Recipe | Rebuild cost |
@@ -65,6 +65,6 @@ Rebuild costs live in vanilla's `CONSTRUCTION_PLANS[prefab]`, built when the `wo
 ## Development
 
 - `SPEC.md`: design, with game-script references.
-- `lua5.1 test/test_plan.lua`: cost rules.
+- `lua5.1 test/test_plan.lua` checks cost rules. `lua5.1 test/test_paid_rebuild.lua` checks fully paid rebuilds.
 - Release: bump `version` in `modinfo.lua`, commit, run `tools/pack.sh`, upload `build/rebuild-burnt-structures/` with `tools/upload.py update <id> ...` (the item id is in `workshop.ids`; `preview.png` and `workshop_description.txt` are the Workshop page), then `tools/pack.sh --record live` and commit `releases.txt`. The first upload uses `tools/upload.py create <folder> preview.png <title> workshop_description.txt <note> <tags>...`; write the id it prints into `workshop.ids` and commit it before recording.
 - License: MIT.
