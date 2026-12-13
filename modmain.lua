@@ -4,13 +4,73 @@ local Plan = G.require("rebuildburnt/plan")
 
 local REBUILD = GetModConfigData("rebuild") ~= false
 local PERCENT = GetModConfigData("cost_percent") or 0.5
-local SMOLDER_TIME = GetModConfigData("smolder_time") or 30
+-- Spilled-item smolder (bottom of this file) is switched off: dead code, kept
+-- on purpose. Decision 2026-12-13: while its timer runs, vanilla's
+-- SmolderUpdate keeps scanning nearby entities every 2 seconds per item
+-- (burnable.lua), so a mass spill of ~100 items is ~50 scans a second on the
+-- server's CPU-bound main thread (ARM under Box64). It stays off until a real
+-- mass-burn benchmark on that server shows the cost is acceptable. To turn it
+-- back on: set SMOLDER_ENABLED to true and restore the "smolder_time" option
+-- in modinfo.lua.
+local SMOLDER_ENABLED = false
+local SMOLDER_TIME = SMOLDER_ENABLED and (GetModConfigData("smolder_time") or 30) or 0
 
 local REBUILD_CONTAINER = "construction_rebuild_container"
 
 --------------------------------------------------------------------------
+-- Materials saved on a burnt structure that can no longer be rebuilt (the
+-- option was turned off, or a newer version or another option dropped its
+-- plan) are dropped on load, as hammering would, instead of being lost.
+--------------------------------------------------------------------------
+
+local function DropSavedMaterials(inst, materials)
+    local x, y, z = inst.Transform:GetWorldPosition()
+    for prefab, amount in pairs(materials) do
+        local name = prefab:match("[^/]*$")
+        local num = G.Prefabs[name] ~= nil and amount or 0
+        while num > 0 do
+            local loot = G.SpawnPrefab(name)
+            if loot == nil then
+                break
+            end
+            if loot.components.stackable ~= nil then
+                loot.components.stackable:SetStackSize(math.min(num, loot.components.stackable.maxsize))
+                num = num - loot.components.stackable:StackSize()
+            else
+                num = num - 1
+            end
+            if loot.components.inventoryitem ~= nil then
+                loot.components.inventoryitem:DoDropPhysics(x, y, z, true)
+            else
+                loot.Transform:SetPosition(x, y, z)
+            end
+        end
+    end
+end
+
+local function DropSavedMaterialsOnLoad(inst)
+    local OnLoad = inst.OnLoad
+    inst.OnLoad = function(inst, data, ...)
+        if OnLoad ~= nil then
+            OnLoad(inst, data, ...)
+        end
+        if data ~= nil and data.rbs_materials ~= nil then
+            DropSavedMaterials(inst, data.rbs_materials)
+        end
+    end
+end
+
+--------------------------------------------------------------------------
 -- Rebuild burnt structures through the vanilla construction menu
 --------------------------------------------------------------------------
+
+if not REBUILD and G.TheNet:GetIsServer() then
+    AddPrefabPostInitAny(function(inst)
+        if inst:HasTag("structure") and inst.components.burnable ~= nil then
+            DropSavedMaterialsOnLoad(inst)
+        end
+    end)
+end
 
 if REBUILD then
     -- prefab -> true for every structure that got a rebuild plan.
@@ -109,6 +169,12 @@ if REBUILD then
 
         local function OnConstructed(inst, doer)
             local site = inst.components.constructionsite
+            -- Hammered remains that are still on their way out (the Winona
+            -- spotlight and catapult drop their loot, then erode for a second)
+            -- must not also come back rebuilt.
+            if not site:IsEnabled() or inst.persists == false or not inst:IsValid() then
+                return
+            end
             if not site:IsComplete() then
                 if inst.SoundEmitter ~= nil then
                     inst.SoundEmitter:PlaySound("dontstarve/wilson/pickup_wood")
@@ -164,6 +230,13 @@ if REBUILD then
             end
             local onfinish = workable.onfinish
             workable:SetOnFinishCallback(function(inst, worker)
+                -- Close the menu first: some prefabs stay in the world for a
+                -- moment after hammering, and a rebuild finished then would
+                -- pay out twice (loot and a new structure).
+                local site = inst.components.constructionsite
+                if site ~= nil then
+                    site:Disable()
+                end
                 DropMaterials(inst)
                 if onfinish ~= nil then
                     onfinish(inst, worker)
@@ -226,48 +299,12 @@ if REBUILD then
             end
         end
 
-        -- Materials saved on a structure that no longer has a plan (a newer
-        -- version or another option changed its price) are dropped on load,
-        -- as hammering would, instead of being lost.
-        local function DropSavedMaterials(inst, materials)
-            local x, y, z = inst.Transform:GetWorldPosition()
-            for prefab, amount in pairs(materials) do
-                local name = prefab:match("[^/]*$")
-                local num = G.Prefabs[name] ~= nil and amount or 0
-                while num > 0 do
-                    local loot = G.SpawnPrefab(name)
-                    if loot == nil then
-                        break
-                    end
-                    if loot.components.stackable ~= nil then
-                        loot.components.stackable:SetStackSize(math.min(num, loot.components.stackable.maxsize))
-                        num = num - loot.components.stackable:StackSize()
-                    else
-                        num = num - 1
-                    end
-                    if loot.components.inventoryitem ~= nil then
-                        loot.components.inventoryitem:DoDropPhysics(x, y, z, true)
-                    else
-                        loot.Transform:SetPosition(x, y, z)
-                    end
-                end
-            end
-        end
-
         AddPrefabPostInitAny(function(inst)
             if not (inst:HasTag("structure") and inst.components.burnable ~= nil) then
                 return
             end
             if not REBUILDABLE[inst.prefab] then
-                local OnLoad = inst.OnLoad
-                inst.OnLoad = function(inst, data, ...)
-                    if OnLoad ~= nil then
-                        OnLoad(inst, data, ...)
-                    end
-                    if data ~= nil and data.rbs_materials ~= nil then
-                        DropSavedMaterials(inst, data.rbs_materials)
-                    end
-                end
+                DropSavedMaterialsOnLoad(inst)
                 return
             end
             inst:ListenForEvent("burntup", OnBurntUp)

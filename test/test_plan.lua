@@ -105,6 +105,8 @@ local picked = Plan.pick_recipes(recipes, function(name) return name ~= "bad" en
 eq("first name wins", picked.treasurechest, recipes.a_chest)
 eq("items skipped", picked.axe, nil)
 eq("invalid skipped", picked.pighouse, nil)
+local effigy = { resurrectionstatue = { placer = "p", character_ingredients = { { type = "decrease_health", amount = 40 } } } }
+eq("stat-cost recipe skipped", Plan.pick_recipes(effigy, function() return true end).resurrectionstatue, nil)
 eq("product defaults to name", Plan.pick_recipes({ cookpot = { placer = "p" } }, function() return true end).cookpot ~= nil, true)
 
 print(("%d passed, %d failed"):format(passed, failed))

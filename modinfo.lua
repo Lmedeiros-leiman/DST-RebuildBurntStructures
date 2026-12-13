@@ -5,11 +5,11 @@ end
 
 name = T("Rebuild Burnt Structures", "Reconstruir Estruturas Queimadas")
 description = T(
-    "Burnt structures can be rebuilt through the same \"add materials\" menu as Pearl's house, for at most what hammering the remains and crafting a new one costs (at least 1 item). Nothing is free: stone and nitre cost a quarter, gold and nightmare fuel half. Tents and salt licks come back with the uses they had, plus a few.\n\nItems that fall out of a burning container still catch fire, but smolder for a fixed time (30 seconds by default) before bursting into flames, so there's time to save them.",
-    "Estruturas queimadas podem ser reconstruídas pelo mesmo menu de \"adicionar materiais\" da casa da Pearl, por no máximo o que custa martelar os restos e construir de novo (no mínimo 1 item). Nada sai de graça: pedra e salitre custam um quarto, ouro e combustível do pesadelo metade. Barracas e lambedores de sal voltam com os usos que tinham, mais alguns.\n\nItens que caem de um container em chamas ainda pegam fogo, mas soltam fumaça por um tempo fixo (30 segundos por padrão) antes de virar chamas, dando tempo de salvá-los."
+    "Burnt structures can be rebuilt through the same \"add materials\" menu as Pearl's house, for part of the recipe: cheap, never free. Boards and logs cost half, stone and nitre a quarter, gold, nightmare fuel and other valuable parts half rounded up. A part hammering would give back in full isn't charged, and a rebuild costs at least 1 item. Tents and salt licks come back with the uses they had, plus a few.",
+    "Estruturas queimadas podem ser reconstruídas pelo mesmo menu de \"adicionar materiais\" da casa da Pearl, por parte da receita: barato, nunca de graça. Tábuas e toras custam metade, pedra e salitre um quarto, ouro, combustível do pesadelo e outras partes valiosas metade arredondada para cima. Uma parte que martelar devolveria inteira não é cobrada, e reconstruir custa no mínimo 1 item. Barracas e lambedores de sal voltam com os usos que tinham, mais alguns."
 )
 author = "Frytura"
-version = "0.2.0"
+version = "0.2.1"
 
 api_version = 10
 dst_compatible = true
@@ -39,8 +39,8 @@ configuration_options = {
     {
         name = "cost_percent",
         label = T("Rebuild cost", "Custo da reconstrução"),
-        hover = T("Share of each ingredient to pay: burnable parts rounded down, valuable parts rounded up, stone and nitre half of that. At most vanilla's hammer-and-craft cost, at least 1 item.",
-            "Parte de cada ingrediente a pagar: partes que queimam arredondadas para baixo, partes valiosas para cima, pedra e salitre metade disso. No máximo o custo de martelar e construir no vanilla, no mínimo 1 item."),
+        hover = T("Starting share of each ingredient: burnable parts rounded down, valuable parts rounded up, stone and nitre half of that. Parts hammering gives back aren't charged; at least 1 item.",
+            "Parte inicial de cada ingrediente: partes que queimam arredondadas para baixo, partes valiosas para cima, pedra e salitre metade disso. Partes que martelar devolve não são cobradas; no mínimo 1 item."),
         options = {
             { description = "25%", data = 0.25 },
             { description = "35%", data = 0.35 },
@@ -49,6 +49,9 @@ configuration_options = {
         },
         default = 0.5,
     },
+    -- Spilled-item smolder is switched off (see SMOLDER_ENABLED in modmain.lua
+    -- for why); its option is kept here, commented out, for when it returns.
+    --[[
     {
         name = "smolder_time",
         label = T("Spilled item smolder time", "Tempo de fumaça dos itens derramados"),
@@ -62,4 +65,5 @@ configuration_options = {
         },
         default = 30,
     },
+    ]]
 }

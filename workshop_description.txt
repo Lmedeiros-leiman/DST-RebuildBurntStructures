@@ -4,7 +4,7 @@ Burnt structures can be rebuilt instead of hammered down.
 A burnt structure that has a recipe opens the same "add materials" window as Pearl's house and the collapsed chest. Fill the slots, press Rebuild, and the structure comes back in the same spot with the same rotation. Players can chip in, materials already added survive a restart, and hammering the remains gives them back.
 
 [h2]Cost[/h2]
-A share of each ingredient (50% by default): ordinary burnable parts rounded down, stone and nitre at half that share, valuable parts (nightmare fuel, living logs, gold, gems) rounded up. Cheap, never free. No ingredient costs more than hammering the remains and crafting a new one would; a rebuild always costs at least 1 item.
+A share of each ingredient (50% by default): ordinary burnable parts rounded down, stone and nitre at half that share, valuable parts (nightmare fuel, living logs, gold, gems) rounded up. Cheap, never free. A part hammering would give back in full isn't charged, and a rebuild costs at least 1 item. Structures whose recipe costs health (the Meat Effigy) can't be rebuilt.
 [list]
 [*]Science Machine: 2 logs, 1 rock
 [*]Crock Pot: 1 cut stone, 3 charcoal, 3 twigs
@@ -14,18 +14,14 @@ A share of each ingredient (50% by default): ordinary burnable parts rounded dow
 [/list]
 Tents, siesta lean-tos and salt licks come back with the uses they had when they caught fire, plus 10% of their maximum (1 to 15). An upgraded chest drops its Enlightened Shard and comes back plain.
 
-[h2]Spilled items smolder longer[/h2]
-Items that fall out of a burning container start smoldering as in vanilla, but take a fixed time (30 seconds by default) to burst into flames. Pick them up or wet them in time and they are saved.
-
 [h2]Options[/h2]
 [list]
 [*]Rebuild burnt structures: on, off
 [*]Rebuild cost: 25%, 35%, 50%, 75%
-[*]Spilled item smolder time: off, 15, 30, 60 s
 [/list]
-All clients need the mod. Structures from other mods are rebuildable when they have a recipe with a placer. Mods can listen for the server events rebuildburnt_replaced and rebuildburnt_rebuilt.
+All clients need the mod. Structures from other mods are rebuildable when they have a recipe with a placer and burn the vanilla way. If the "Rebuild burnt structures" option is turned off, materials already added drop on the ground when the world loads. Disabling or removing the mod itself loses them: hammer unfinished rebuilds first. Mods can listen for the server events rebuildburnt_replaced and rebuildburnt_rebuilt.
 
 Source and details: https://github.com/Lmedeiros-leiman/DST-RebuildBurntStructures
 
 [h2]Português[/h2]
-Estruturas queimadas podem ser reconstruídas pelo mesmo menu de "adicionar materiais" da casa da Pearl, por parte da receita, nunca mais do que martelar e construir de novo. Barracas e lambedores de sal voltam com os usos que tinham, mais alguns. Itens que caem de um baú em chamas soltam fumaça por 30 segundos antes de pegar fogo, dando tempo de salvá-los.
+Estruturas queimadas podem ser reconstruídas pelo mesmo menu de "adicionar materiais" da casa da Pearl, por parte da receita: barato, nunca de graça. Tábuas e toras custam metade, pedra e salitre um quarto, ouro, combustível do pesadelo e outras partes valiosas metade arredondada para cima; uma parte que martelar devolveria inteira não é cobrada, e reconstruir custa no mínimo 1 item. Barracas e lambedores de sal voltam com os usos que tinham, mais alguns. Estruturas cuja receita custa vida (a Efígie de Carne) não podem ser reconstruídas. Se a opção "Rebuild burnt structures" for desligada, os materiais já colocados caem no chão quando o mundo carrega; desativar ou remover o mod os perde, então martele as reconstruções inacabadas antes.

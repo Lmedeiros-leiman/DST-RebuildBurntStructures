@@ -3,7 +3,7 @@
 A Don't Starve Together mod. Burnt structures can be rebuilt instead of hammered down.
 
 - **Rebuild.** A burnt structure that has a recipe opens the same "add materials" window as Pearl's house and the collapsed chest. Fill the slots, press Rebuild, and a new structure appears in the same spot with the same rotation. Players can chip in, and materials already added survive a restart. Hammering the remains gives them back.
-- **Cost.** Cheap, never free. A share of each ingredient: ordinary burnable ones (boards, logs, twigs…) rounded down, stone, flint, nitre and cut stone at half that share, and everything else (nightmare fuel, living logs, gold, gems, other mods' items) rounded up; each at least 1. No ingredient costs more than vanilla's way, which is hammering the remains (25% comes back) and crafting a new one. When that leaves nothing to pay, the rebuild costs 1 of the first burnable ingredient, else the first stone-like one, so a sign costs 1 board where vanilla's hammer-and-craft is free. A structure made only of parts hammering gives back gets no rebuild, except the Mushlight, which costs 1 manure. At 50%:
+- **Cost.** Cheap, never free. A share of each ingredient: ordinary burnable ones (boards, logs, twigs…) rounded down, stone, flint, nitre and cut stone at half that share, and everything else (nightmare fuel, living logs, gold, gems, other mods' items) rounded up; each at least 1. The option is a starting share; rounding and the rules below adjust it. No ingredient costs more than vanilla's way, which is hammering the remains (about 25% comes back) and crafting a new one, so a part hammering gives back in full (a single gold nugget, a single gem) isn't charged. When that leaves nothing to pay, the rebuild costs 1 of the first burnable ingredient, else the first stone-like one, so a sign costs 1 board where vanilla's hammer-and-craft is free. A structure made only of parts hammering gives back gets no rebuild, except the Mushlight, which costs 1 manure. Structures whose recipe costs health or another stat (the Meat Effigy) get no rebuild: hammer them as in vanilla. At 50%:
 
   | Structure | Recipe | Rebuild cost |
   |---|---|---|
@@ -20,7 +20,7 @@ A Don't Starve Together mod. Burnt structures can be rebuilt instead of hammered
 
 - **Uses carry over.** A tent, siesta lean-to or salt lick comes back with the uses it had when it caught fire, plus 10% of its maximum (1 to 15). Burning a worn one is no cheap refill.
 - **Upgrades come back as items.** An upgraded chest drops its Enlightened Shard when rebuilt, as it does in vanilla when hammered, and the new chest is a plain one.
-- **Spilled items smolder for a fixed time.** Items that fall out of a burning container start smoldering exactly as in vanilla, but once they start smoking they take a fixed time (30 seconds by default) to burst into flames, instead of a few seconds, whatever the fire around them. Enough to pick them up or wet them. Pickup and the Ice Flingomatic stop the smolder as usual; in rain it goes out instead of igniting.
+- **Spilled-item smolder: off for now.** The code that makes items spilled from a burning container smolder for a fixed time is in `modmain.lua` but switched off (`SMOLDER_ENABLED`), with no option, until its CPU cost is measured on a busy server. Spilled items burn as in vanilla.
 
 Apart from uses, what comes back is a structure as if just built: chest contents were already on the ground, and sign text, cooking progress and similar state start over. A skin comes back only if the player who finishes the rebuild owns it.
 
@@ -30,13 +30,13 @@ Apart from uses, what comes back is a structure as if just built: chest contents
 |---|---|---|
 | Rebuild burnt structures | on, off | on |
 | Rebuild cost | 25%, 35%, 50%, 75% | 50% |
-| Spilled item smolder time | off, 15, 30, 60 s | 30 s |
 
 All clients need the mod: the rebuild window reads its slots on the client.
 
 ## Compatibility
 
-- Structures added by other mods are rebuildable when they have a recipe with a placer. Their ingredients count as rare unless they are on the mod's lists.
+- Structures added by other mods are rebuildable when they have a recipe with a placer and burn the vanilla way (`DefaultBurntStructureFn`), with the same recipes on server and clients. Their ingredients count as valuable unless they are on the mod's lists. Structures with their own burn or load handling may not offer Rebuild; hammer them as in vanilla.
+- Materials already added to a structure that can no longer be rebuilt (the option turned off, or a newer version dropped its plan) drop on the ground when the world loads. Removing the mod entirely loses them: hammer half-rebuilt structures first.
 - The Winter's Feast table and the Mighty Gym don't offer Rebuild: their burnt state loads in a way the mod doesn't see. Hammer them as in vanilla.
 - Structures that already have a construction plan (collapsed chest, Pearl's house) keep their own.
 - A structure whose rebuild would need more than 4 kinds of material is skipped (the window has 4 slots).

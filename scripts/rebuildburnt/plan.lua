@@ -125,11 +125,14 @@ function M.repair_uses(total)
     return math.min(15, math.max(1, math.ceil(total * 0.1 - 1e-9)))
 end
 
--- recipes: name -> recipe (needs .product, .placer, .ingredients).
+-- recipes: name -> recipe (needs .product, .placer, .ingredients; optional
+-- .character_ingredients).
 -- is_valid(name): whether the recipe is usable in this game.
 -- Returns product -> recipe for placed structures. With several recipes for
 -- one product, the first valid one in name order wins, so every machine picks
--- the same.
+-- the same. Recipes that cost health, sanity or another stat are skipped: a
+-- rebuild can't charge that, and some such structures (the Meat Effigy) link
+-- to whoever finishes them, which would skip the stat cost entirely.
 function M.pick_recipes(recipes, is_valid)
     local names = {}
     for name in pairs(recipes) do
@@ -140,7 +143,8 @@ function M.pick_recipes(recipes, is_valid)
     for _, name in ipairs(names) do
         local rec = recipes[name]
         local product = rec.product or name
-        if rec.placer ~= nil and picked[product] == nil and is_valid(name) then
+        if rec.placer ~= nil and picked[product] == nil and is_valid(name)
+            and next(rec.character_ingredients or {}) == nil then
             picked[product] = rec
         end
     end
