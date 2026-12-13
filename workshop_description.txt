@@ -4,13 +4,13 @@ Burnt structures can be rebuilt instead of hammered down.
 A burnt structure that has a recipe opens the same "add materials" window as Pearl's house and the collapsed chest. Fill the slots, press Rebuild, and the structure comes back in the same spot with the same rotation. Players can chip in, materials already added survive a restart, and hammering the remains gives them back.
 
 [h2]Cost[/h2]
-A share of each ingredient (50% by default): burnable parts rounded down, rare parts rounded up, stone and metal free. No ingredient costs more than hammering the remains and crafting a new one would; a rebuild always costs at least 1 item.
+A share of each ingredient (50% by default): ordinary burnable parts rounded down, stone and nitre at half that share, valuable parts (nightmare fuel, living logs, gold, gems) rounded up. Cheap, never free. No ingredient costs more than hammering the remains and crafting a new one would; a rebuild always costs at least 1 item.
 [list]
-[*]Science Machine: 2 logs
-[*]Crock Pot: 3 charcoal, 3 twigs
+[*]Science Machine: 2 logs, 1 rock
+[*]Crock Pot: 1 cut stone, 3 charcoal, 3 twigs
 [*]Chest: 1 board
 [*]Tent: 3 silk, 2 twigs, 1 rope
-[*]Shadow Manipulator: 1 living log
+[*]Shadow Manipulator: 2 living logs, 4 nightmare fuel
 [/list]
 Tents, siesta lean-tos and salt licks come back with the uses they had when they caught fire, plus 10% of their maximum (1 to 15). An upgraded chest drops its Enlightened Shard and comes back plain.
 

@@ -5,8 +5,8 @@ end
 
 name = T("Rebuild Burnt Structures", "Reconstruir Estruturas Queimadas")
 description = T(
-    "Burnt structures can be rebuilt through the same \"add materials\" menu as Pearl's house, for at most what hammering the remains and crafting a new one costs (at least 1 item). Stone and metal survived the fire and are free. Tents and salt licks come back with the uses they had, plus a few.\n\nItems that fall out of a burning container still catch fire, but smolder for a fixed time (30 seconds by default) before bursting into flames, so there's time to save them.",
-    "Estruturas queimadas podem ser reconstruídas pelo mesmo menu de \"adicionar materiais\" da casa da Pearl, por no máximo o que custa martelar os restos e construir de novo (no mínimo 1 item). Pedra e metal sobreviveram ao fogo e saem de graça. Barracas e lambedores de sal voltam com os usos que tinham, mais alguns.\n\nItens que caem de um container em chamas ainda pegam fogo, mas soltam fumaça por um tempo fixo (30 segundos por padrão) antes de virar chamas, dando tempo de salvá-los."
+    "Burnt structures can be rebuilt through the same \"add materials\" menu as Pearl's house, for at most what hammering the remains and crafting a new one costs (at least 1 item). Nothing is free: stone and nitre cost a quarter, gold and nightmare fuel half. Tents and salt licks come back with the uses they had, plus a few.\n\nItems that fall out of a burning container still catch fire, but smolder for a fixed time (30 seconds by default) before bursting into flames, so there's time to save them.",
+    "Estruturas queimadas podem ser reconstruídas pelo mesmo menu de \"adicionar materiais\" da casa da Pearl, por no máximo o que custa martelar os restos e construir de novo (no mínimo 1 item). Nada sai de graça: pedra e salitre custam um quarto, ouro e combustível do pesadelo metade. Barracas e lambedores de sal voltam com os usos que tinham, mais alguns.\n\nItens que caem de um container em chamas ainda pegam fogo, mas soltam fumaça por um tempo fixo (30 segundos por padrão) antes de virar chamas, dando tempo de salvá-los."
 )
 author = "Frytura"
 version = "0.2.0"
@@ -39,8 +39,8 @@ configuration_options = {
     {
         name = "cost_percent",
         label = T("Rebuild cost", "Custo da reconstrução"),
-        hover = T("Share of each ingredient to pay: burnable parts rounded down, rare parts rounded up. Stone and metal are free. At most vanilla's hammer-and-craft cost, at least 1 item.",
-            "Parte de cada ingrediente a pagar: partes que queimam arredondadas para baixo, partes raras para cima. Pedra e metal saem de graça. No máximo o custo de martelar e construir no vanilla, no mínimo 1 item."),
+        hover = T("Share of each ingredient to pay: burnable parts rounded down, valuable parts rounded up, stone and nitre half of that. At most vanilla's hammer-and-craft cost, at least 1 item.",
+            "Parte de cada ingrediente a pagar: partes que queimam arredondadas para baixo, partes valiosas para cima, pedra e salitre metade disso. No máximo o custo de martelar e construir no vanilla, no mínimo 1 item."),
         options = {
             { description = "25%", data = 0.25 },
             { description = "35%", data = 0.35 },

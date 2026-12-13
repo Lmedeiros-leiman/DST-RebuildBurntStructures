@@ -3,14 +3,16 @@
 A Don't Starve Together mod. Burnt structures can be rebuilt instead of hammered down.
 
 - **Rebuild.** A burnt structure that has a recipe opens the same "add materials" window as Pearl's house and the collapsed chest. Fill the slots, press Rebuild, and a new structure appears in the same spot with the same rotation. Players can chip in, and materials already added survive a restart. Hammering the remains gives them back.
-- **Cost.** A share of each ingredient: burnable ones rounded down (at least 1), rare ones rounded up, stone and metal free. No ingredient costs more than vanilla's way, which is hammering the remains (25% comes back) and crafting a new one. When that leaves nothing to pay, the rebuild costs 1 of the first burnable ingredient, so a sign costs 1 board where vanilla's hammer-and-craft is free. At 50%:
+- **Cost.** Cheap, never free. A share of each ingredient: ordinary burnable ones (boards, logs, twigs…) rounded down, stone, flint, nitre and cut stone at half that share, and everything else (nightmare fuel, living logs, gold, gems, other mods' items) rounded up; each at least 1. No ingredient costs more than vanilla's way, which is hammering the remains (25% comes back) and crafting a new one. When that leaves nothing to pay, the rebuild costs 1 of the first burnable ingredient, else the first stone-like one, so a sign costs 1 board where vanilla's hammer-and-craft is free. A structure made only of parts hammering gives back gets no rebuild, except the Mushlight, which costs 1 manure. At 50%:
 
   | Structure | Recipe | Rebuild cost |
   |---|---|---|
-  | Shadow Manipulator | 3 living log, 1 purple gem, 7 nightmare fuel | 1 living log |
-  | Alchemy Engine | 4 boards, 2 cut stone, 2 electrical doodad | 2 boards, 1 electrical doodad |
-  | Science Machine | 1 gold, 4 log, 4 rocks | 2 log |
-  | Crock Pot | 3 cut stone, 6 charcoal, 6 twigs | 3 charcoal, 3 twigs |
+  | Shadow Manipulator | 3 living log, 1 purple gem, 7 nightmare fuel | 2 living log, 4 nightmare fuel |
+  | Magician's Chest | 1 silk, 4 boards, 9 nightmare fuel | 2 boards, 5 nightmare fuel |
+  | Alchemy Engine | 4 boards, 2 cut stone, 2 electrical doodad | 2 boards, 1 cut stone, 1 electrical doodad |
+  | Science Machine | 1 gold, 4 log, 4 rocks | 2 log, 1 rocks |
+  | Crock Pot | 3 cut stone, 6 charcoal, 6 twigs | 1 cut stone, 3 charcoal, 3 twigs |
+  | Winona's Catapult | 1 trusty tape, 3 twigs, 15 rocks | 1 twigs, 3 rocks |
   | Chest | 3 boards | 1 board |
   | Tent | 6 silk, 4 twigs, 3 rope | 3 silk, 2 twigs, 1 rope |
   | Rabbit Hutch | 4 boards, 10 carrot, 4 bunny puff | 2 boards, 5 carrot, 2 bunny puff |

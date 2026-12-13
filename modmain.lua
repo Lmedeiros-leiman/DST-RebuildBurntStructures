@@ -28,17 +28,22 @@ if REBUILD then
         local picked = Plan.pick_recipes(G.AllRecipes, G.IsRecipeValid)
         for product, rec in pairs(picked) do
             if G.CONSTRUCTION_PLANS[product] == nil then
-                local plan = Plan.plan(rec.ingredients or {}, PERCENT, G.TUNING.BURNT_HAMMER_LOOT_PERCENT)
+                local plan, why = Plan.plan(rec.ingredients or {}, PERCENT, G.TUNING.BURNT_HAMMER_LOOT_PERCENT, product)
                 if plan ~= nil then
                     local ings = {}
                     for i, v in ipairs(plan) do
                         local ing = G.Ingredient(v.type, v.amount)
-                        ing.atlas = v.source.atlas
-                        ing.image = v.source.image
+                        if v.source ~= nil then
+                            ing.atlas = v.source.atlas
+                            ing.image = v.source.image
+                        end
                         ings[i] = ing
                     end
                     G.CONSTRUCTION_PLANS[product] = ings
                     REBUILDABLE[product] = true
+                elseif why == "slots" then
+                    print("[Rebuild Burnt Structures] " .. product .. ": more than "
+                        .. Plan.MAX_SLOTS .. " ingredients to pay, not rebuildable")
                 end
             end
         end
@@ -221,8 +226,48 @@ if REBUILD then
             end
         end
 
+        -- Materials saved on a structure that no longer has a plan (a newer
+        -- version or another option changed its price) are dropped on load,
+        -- as hammering would, instead of being lost.
+        local function DropSavedMaterials(inst, materials)
+            local x, y, z = inst.Transform:GetWorldPosition()
+            for prefab, amount in pairs(materials) do
+                local name = prefab:match("[^/]*$")
+                local num = G.Prefabs[name] ~= nil and amount or 0
+                while num > 0 do
+                    local loot = G.SpawnPrefab(name)
+                    if loot == nil then
+                        break
+                    end
+                    if loot.components.stackable ~= nil then
+                        loot.components.stackable:SetStackSize(math.min(num, loot.components.stackable.maxsize))
+                        num = num - loot.components.stackable:StackSize()
+                    else
+                        num = num - 1
+                    end
+                    if loot.components.inventoryitem ~= nil then
+                        loot.components.inventoryitem:DoDropPhysics(x, y, z, true)
+                    else
+                        loot.Transform:SetPosition(x, y, z)
+                    end
+                end
+            end
+        end
+
         AddPrefabPostInitAny(function(inst)
-            if not (REBUILDABLE[inst.prefab] and inst:HasTag("structure") and inst.components.burnable ~= nil) then
+            if not (inst:HasTag("structure") and inst.components.burnable ~= nil) then
+                return
+            end
+            if not REBUILDABLE[inst.prefab] then
+                local OnLoad = inst.OnLoad
+                inst.OnLoad = function(inst, data, ...)
+                    if OnLoad ~= nil then
+                        OnLoad(inst, data, ...)
+                    end
+                    if data ~= nil and data.rbs_materials ~= nil then
+                        DropSavedMaterials(inst, data.rbs_materials)
+                    end
+                end
                 return
             end
             inst:ListenForEvent("burntup", OnBurntUp)

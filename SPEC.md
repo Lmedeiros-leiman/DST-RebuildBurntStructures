@@ -62,19 +62,23 @@ So:
 
 ### Cost
 
-Fire destroyed what burns, so the player replaces that at a discount, plus a share of the rare parts. Stone and metal survived and cost nothing.
+Rebuilding is cheaper than vanilla's hammer-and-recraft, but never free: every group pays a share.
 
 | Group | Which | Cost |
 |---|---|---|
 | Burnable | on the mod's burnable list | `floor(amount × percent)`, at least 1 |
-| Common | on the mod's common list | free |
-| Rare | everything else | `ceil(amount × percent)`, at least 1 |
+| Bulk | on the mod's bulk list | `floor(amount × percent × 0.5)`, at least 1 |
+| Valuable | everything else (the valuable list documents the common ones) | `ceil(amount × percent)`, at least 1 |
 
 - **Cap:** no ingredient costs more than vanilla's hammer-and-craft: `amount − ceil(amount × TUNING.BURNT_HAMMER_LOOT_PERCENT)` (0.25; `lootdropper.lua:143-147`). Without it, 1-of ingredients and the 100% option cost more than vanilla for many structures.
-- **Floor:** when every ingredient comes out free but one isn't common, the plan charges 1 of the first burnable ingredient, else the first rare one. A sign costs 1 board where vanilla's hammer-and-craft is free; that is the only case where the mod costs more (8 vanilla structures, 1 item each).
+- **Merge:** repeated ingredients in one recipe are added up before pricing.
+- **Floor:** when every ingredient comes out free, the plan charges 1 of the first burnable ingredient, else the first bulk one. A sign costs 1 board where vanilla's hammer-and-craft is free. A valuable part that hammering gives back is never charged this way: a recipe of only such parts gets no plan (no vanilla or Uncompromising Mode burnable structure is in that case) unless it is in `EXCEPTIONS`.
+- **Exceptions:** `plan.lua`'s `EXCEPTIONS` replaces the recipe for a few structures. Mushlight: 1 manure (its shroom skin and fertilizer both come back from hammering).
+- A plan that needs more than 4 slots is skipped and logged on world load.
 - `percent` is the "Rebuild cost" option (25, 35, 50 or 75%; default 50%). Mod options are the server's on every client, so both sides build the same plans.
-- **Burnable list:** `log`, `boards`, `twigs`, `cutgrass`, `rope`, `papyrus`, `charcoal`, `pigskin`, `livinglog`, `beefalowool`, `cutreeds`, `manrabbit_tail`, `petals`, `petals_evil`, `palmcone_scale`, `driftwood_log`. A fixed list, because a client can't spawn a test item to ask whether it burns. Ingredients from other mods count as Rare.
-- **Common list:** `rocks`, `flint`, `cutstone`, `nitre`, `goldnugget`, `marble`, `moonrocknugget`, `saltrock`, `nightmarefuel`.
+- **Burnable list:** `log`, `boards`, `twigs`, `cutgrass`, `rope`, `papyrus`, `charcoal`, `pigskin`, `livinglog`, `beefalowool`, `cutreeds`, `manrabbit_tail`, `petals`, `petals_evil`, `palmcone_scale`, `driftwood_log`. A fixed list, because a client can't spawn a test item to ask whether it burns. Living logs are Valuable, not Burnable. Ingredients from other mods count as Valuable.
+- **Bulk list:** `rocks`, `flint`, `nitre`, `cutstone`.
+- **Valuable list:** `nightmarefuel`, `livinglog`, `goldnugget`, `marble`, `moonrocknugget`, `saltrock`.
 - Character ingredients (health, sanity, the rest of `CHARACTER_INGREDIENT`) and tech ingredients are skipped.
 - The grouping and the arithmetic are a pure function, tested outside the game (see Testing). The burnable list is checked against the game's prefabs once during implementation.
 
@@ -82,17 +86,19 @@ Examples with 50% (recipes from `recipes.lua:382-582`):
 
 | Structure | Recipe | Rebuild cost |
 |---|---|---|
-| Shadow Manipulator | 3 living log, 1 purple gem, 7 nightmare fuel | 1 living log |
-| Alchemy Engine | 4 boards, 2 cut stone, 2 electrical doodad | 2 boards, 1 electrical doodad |
-| Science Machine | 1 gold, 4 log, 4 rocks | 2 log |
-| Crock Pot | 3 cut stone, 6 charcoal, 6 twigs | 3 charcoal, 3 twigs |
+| Shadow Manipulator | 3 living log, 1 purple gem, 7 nightmare fuel | 2 living log, 4 nightmare fuel |
+| Magician's Chest | 1 silk, 4 boards, 9 nightmare fuel | 2 boards, 5 nightmare fuel |
+| Alchemy Engine | 4 boards, 2 cut stone, 2 electrical doodad | 2 boards, 1 cut stone, 1 electrical doodad |
+| Science Machine | 1 gold, 4 log, 4 rocks | 2 log, 1 rocks |
+| Crock Pot | 3 cut stone, 6 charcoal, 6 twigs | 1 cut stone, 3 charcoal, 3 twigs |
 | Chest | 3 boards | 1 board |
-| Pig House | 4 boards, 3 cut stone, 4 pig skin | 2 boards, 2 pig skin |
+| Pig House | 4 boards, 3 cut stone, 4 pig skin | 2 boards, 1 cut stone, 2 pig skin |
+| Winona's Catapult | 1 trusty tape, 3 twigs, 15 rocks | 1 twigs, 3 rocks |
 | Tent | 6 silk, 4 twigs, 3 rope | 3 silk, 2 twigs, 1 rope |
 | Rabbit Hutch | 4 boards, 10 carrot, 4 bunny puff | 2 boards, 5 carrot, 2 bunny puff |
 | Sign | 1 board | 1 board |
 
-Silk doesn't burn in DST, so it is Rare.
+Silk doesn't burn in DST, so it is Valuable.
 
 ### When the last material goes in
 
