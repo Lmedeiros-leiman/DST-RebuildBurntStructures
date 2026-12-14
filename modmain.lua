@@ -132,6 +132,14 @@ if REBUILD then
             local StartConstruction = self.StartConstruction
             function self:StartConstruction(target)
                 if target ~= nil and target:HasTag("rebuildconstructionsite") and target:HasTag("burnt") then
+                    -- A cheaper plan can already be paid for after loading.
+                    -- Finish with the player who clicked, since the vanilla
+                    -- menu requires a new item and build hooks use the builder.
+                    local site = target.components.constructionsite
+                    if site ~= nil and site:IsEnabled() and not site:HasBuilder() and site:IsComplete() then
+                        site:OnConstruct(self.inst, {})
+                        return not target:IsValid()
+                    end
                     target:RemoveTag("burnt")
                     local ok, reason = StartConstruction(self, target)
                     target:AddTag("burnt")
